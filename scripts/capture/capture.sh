@@ -19,8 +19,7 @@ trap 'adb logcat -d > "$OUT/logcat.txt"; grep -E "FATAL|AndroidRuntime|ReactNati
 open() { adb shell am start -W -a android.intent.action.VIEW -d "germinote://$1" "$PKG" >/dev/null; sleep "$2"; }
 open / 30
 adb exec-out screencap -p > "$OUT/first_launch.png"
-adb shell pidof $PKG || echo "app is not running"
-adb shell ls -la /data/data/$PKG /data/data/$PKG/files || true
+adb shell pidof $PKG || { echo "::error::The app is not running after launch"; exit 1; }
 adb shell am force-stop $PKG
 DIR=/data/data/$PKG/databases
 adb shell ls -la $DIR
@@ -31,11 +30,11 @@ OWNER="$(adb shell stat -c %u:%g $DIR | tr -d '\r')"
 adb shell rm -f "$DIR/$DB-wal" "$DIR/$DB-shm" "$DIR/$DB-journal"
 adb push "$RUNNER_TEMP/$DB" "$DIR/$DB"
 adb shell chown "$OWNER" "$DIR/$DB"; adb shell restorecon "$DIR/$DB"
-shot() { adb shell am force-stop $PKG; adb shell date 040611002027.00 >/dev/null; open "$2" 12; adb exec-out screencap -p > "$OUT/$1.png"; echo "$1 $(wc -c < "$OUT/$1.png") bytes"; }
+shot() { adb shell am force-stop $PKG; adb shell date 040611002027.00 >/dev/null; open "$2" 12; adb shell pidof $PKG >/dev/null || { echo "::error::The app crashed on $2"; exit 1; }; adb exec-out screencap -p > "$OUT/$1.png"; echo "$1 $(wc -c < "$OUT/$1.png") bytes"; }
 shot device_01_home_countdowns /
 shot device_02_season_calendar /calendar
 shot device_03_tray_map /tray/t1
 shot device_04_crop_detail /crop/tomato
 shot device_05_hydro_dashboard /hydro
 shot device_06_paywall /paywall
-if adb logcat -d | grep -E -A12 "FATAL EXCEPTION|Fatal signal"; then echo "::warning::A crash appears in the log"; fi
+if adb logcat -d | grep -E -A12 "FATAL EXCEPTION|Fatal signal"; then echo "::error::A crash appears in the log"; exit 1; fi
