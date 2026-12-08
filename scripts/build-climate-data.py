@@ -55,12 +55,15 @@ def zones():
     return out
 
 def soil():
-    u = ("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/stations?stationTriplets=*:*:SCAN"
-         "&elements=STO:*&returnStationElements=false&activeOnly=true")
-    data = json.loads(get(u))
-    out = [[d["stationTriplet"], d["name"], round(d["latitude"],3), round(d["longitude"],3)] for d in data]
-    if len(out) < 50: sys.exit(f"only {len(out)} soil stations")
-    return out
+    base = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/stations"
+    for q in ["?stationTriplets=*:*:SCAN&activeOnly=true", "?stationTriplets=*:*:SCAN", "?networkCodes=SCAN", ""]:
+        try: data = json.loads(get(base + q))
+        except Exception as e: print("soil query failed", q, e); continue
+        out = [[d["stationTriplet"], d["name"], round(d["latitude"],3), round(d["longitude"],3)]
+               for d in data if d.get("networkCode") == "SCAN" and str(d.get("endDate","2100"))[:4] >= "2027"]
+        if len(out) >= 50: return out
+        print("soil query too small", q, len(out), len(data))
+    sys.exit("no soil stations")
 
 import os
 os.makedirs("assets/data", exist_ok=True)
@@ -74,7 +77,7 @@ dump("soil-stations", soil())
 # One real response sample, kept so the app's parser is written against the live shape.
 trip = "2031:IN:SCAN"
 try:
-    sample = get("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=2027:IN:SCAN&elements=STO:-4&duration=DAILY&beginDate=-3&endDate=0")
+    sample = get("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=" + soil()[0][0] + "&elements=STO:-4&duration=DAILY&beginDate=-3&endDate=0")
     open("assets/data/soil-sample.txt", "wb").write(sample[:4000])
     nws = get("https://api.weather.gov/points/41.0793,-85.1394")
     open("assets/data/nws-points-sample.txt", "wb").write(nws[:4000])
