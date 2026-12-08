@@ -1,0 +1,112 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            }
+        }
+    ],
+    "id": "https://api.weather.gov/points/41.0793,-85.1394",
+    "type": "Feature",
+    "geometry": {
+        "type": "Point",
+        "coordinates": [
+            -85.1394,
+            41.0793
+        ]
+    },
+    "properties": {
+        "@id": "https://api.weather.gov/points/41.0793,-85.1394",
+        "@type": "wx:Point",
+        "cwa": "IWX",
+        "type": "land",
+        "forecastOffice": "https://api.weather.gov/offices/IWX",
+        "gridId": "IWX",
+        "gridX": 69,
+        "gridY": 38,
+        "forecast": "https://api.weather.gov/gridpoints/IWX/69,38/forecast",
+        "forecastHourly": "https://api.weather.gov/gridpoints/IWX/69,38/forecast/hourly",
+        "forecastGridData": "https://api.weather.gov/gridpoints/IWX/69,38",
+        "observationStations": "https://api.weather.gov/gridpoints/IWX/69,38/stations",
+        "relativeLocation": {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -85.1427915,
+                    41.0881934
+                ]
+            },
+            "properties": {
+                "city": "Fort Wayne",
+                "state": "IN",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 0
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 0
+                }
+            }
+        },
+        "forecastZone": "https://api.weather.gov/zones/forecast/INZ018",
+        "county": "https://api.weather.gov/zones/county/INC003",
+        "fireWeatherZone": "https://api.weather.gov/zones/fire/INZ018",
+        "timeZone": "America/Indiana/Indianapolis",
+        "radarStation": "KIWX",
+        "astronomicalData": {
+            "sunrise": "2026-12-08T07:53:07-05:00",
+            "sunset": "2026-12-08T17:11:57-05:00",
+            "transit": "2026-12-08T12:32:32-05:00",
+            "civilTwilightBegin": "2026-12-08T07:22:18-05:00",
+            "civilTwilightEnd": "2026-12-08T17:42:46-05:00",
+            "nauticalTwilightBegin": "2026-12-08T06:47:50-05:00",
+            "nauticalTwilightEnd": "2026-12-08T18:17:14-05:00",
+            "astronomicalTwilightBegin": "2026-12-08T06:14:28-05:00",
+            "astronomicalTwilightEnd": "2026-12-08T18:50:36-05:00"
+        },
+        "nwr": {
+            "transmitter": "WXJ58",
+            "sameCode": "018003",
+            "areaBroadcast": "https://api.weather.gov/radio/WXJ58/broadcast",
+            "pointBroadcast": "https://api.weather.gov/points/41.0793,-85.1394/radio"
+        }
+    }
+}
