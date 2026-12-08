@@ -62,6 +62,8 @@ def soil():
     if len(out) < 50: sys.exit(f"only {len(out)} soil stations")
     return out
 
+import os
+os.makedirs("assets/data", exist_ok=True)
 def dump(name, obj):
     with open(f"assets/data/{name}.json", "w") as f: json.dump(obj, f, separators=(",", ":"))
     print(name, len(obj))
