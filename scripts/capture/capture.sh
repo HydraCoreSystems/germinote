@@ -15,8 +15,12 @@ adb shell setprop persist.sys.timezone America/New_York
 adb shell date 040611002027.00
 adb install -r "$RUNNER_TEMP/universal.apk"
 adb logcat -c
+trap 'adb logcat -d > "$OUT/logcat.txt"; grep -E "FATAL|AndroidRuntime|ReactNative|germinote|Fatal signal" "$OUT/logcat.txt" | tail -80' EXIT
 open() { adb shell am start -W -a android.intent.action.VIEW -d "germinote://$1" "$PKG" >/dev/null; sleep "$2"; }
-open / 20
+open / 30
+adb exec-out screencap -p > "$OUT/first_launch.png"
+adb shell pidof $PKG || echo "app is not running"
+adb shell ls -la /data/data/$PKG /data/data/$PKG/files || true
 adb shell am force-stop $PKG
 DIR=/data/data/$PKG/databases
 adb shell ls -la $DIR
@@ -34,6 +38,4 @@ shot device_03_tray_map /tray/t1
 shot device_04_crop_detail /crop/tomato
 shot device_05_hydro_dashboard /hydro
 shot device_06_paywall /paywall
-adb logcat -d > "$OUT/logcat.txt"
-if grep -E "FATAL EXCEPTION|Fatal signal" -A12 "$OUT/logcat.txt"; then echo "::warning::A crash appears in the log"; fi
-grep -E "ReactNativeJS" "$OUT/logcat.txt" | tail -30 || true
+if adb logcat -d | grep -E -A12 "FATAL EXCEPTION|Fatal signal"; then echo "::warning::A crash appears in the log"; fi
