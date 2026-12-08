@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "Germinote",
+    "slug": "germinote",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "germinote",
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.gatheringmoss.germinote", "buildNumber": "1" },
+    "android": {
+      "package": "com.gatheringmoss.germinote",
+      "versionCode": 1,
+      "predictiveBackGestureEnabled": false,
+      "adaptiveIcon": { "backgroundColor": "#F3ECDC", "foregroundImage": "./assets/android-icon-foreground.png" },
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "android.permission.RECORD_AUDIO", "android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"]
+    },
+    "web": { "output": "single", "bundler": "metro" },
+    "plugins": [
+      "expo-router",
+      ["expo-font", { "fonts": ["./node_modules/@expo-google-fonts/fraunces/400Regular_Italic/Fraunces_400Regular_Italic.ttf", "./node_modules/@expo-google-fonts/fraunces/500Medium/Fraunces_500Medium.ttf", "./node_modules/@expo-google-fonts/fraunces/600SemiBold/Fraunces_600SemiBold.ttf", "./node_modules/@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf", "./node_modules/@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf", "./node_modules/@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf"] }],
+      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 240, "resizeMode": "contain", "backgroundColor": "#F3ECDC" }],
+      ["expo-image-picker", { "photosPermission": "Germinote keeps the photos you choose with your batch journal, on this phone.", "cameraPermission": "Germinote uses the camera for your batch journal photos.", "microphonePermission": false }],
+      "expo-notifications",
+      "expo-background-task",
+      ["expo-iap", { "android": { "store": "play" } }]
+    ]
+  }
+}
