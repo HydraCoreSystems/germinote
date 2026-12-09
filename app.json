@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.gatheringmoss.germinote",
-      "versionCode": 2,
+      "versionCode": 3,
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "backgroundColor": "#F3ECDC",

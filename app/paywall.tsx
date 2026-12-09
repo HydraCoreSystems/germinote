@@ -45,7 +45,7 @@ export default function Paywall() {
       <Card><T k="head">Private by design</T><T k="small">No account. No ads. Your garden stays on this phone. Only the forecast, soil readings and your purchase use the internet.</T></Card>
       {pro ? <Button ghost label={`Manage in ${storeName}`} onPress={() => void manage()} /> : <Button ghost label="Restore a purchase" onPress={() => restore().then((ok) => { setPro(ok); setMessage(ok ? "Welcome back." : "No active plan was found."); if (ok) router.back(); }).catch(() => setMessage(`${storeName} could not be reached.`))} />}
       <T k="small">Plans renew automatically until canceled in {storeName}. Cancel at least a day before renewal. There is no lifetime plan.</T>
-      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL("https://github.com/HydraCoreSystems/germinote/blob/main/docs/privacy.md")}><T k="small" color={c.frost}>Privacy policy</T></Pressable>
+      <Pressable accessibilityRole="link" onPress={() => void Linking.openURL("https://gatheringmoss.shop/pages/germinote-privacy-policy")}><T k="small" color={c.frost}>Privacy policy</T></Pressable>
     </Screen>
   );
 }
