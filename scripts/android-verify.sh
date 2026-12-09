@@ -46,6 +46,7 @@ if [ -z "$JS" ]; then echo "FAIL: no JS bundle in base/assets"; FAIL=1; else
     if grep -aqF "$ID" "$TMP/js.bin"; then echo "product:     $ID"; else echo "FAIL: product $ID not in the bundle"; FAIL=1; fi
   done
   if grep -aqF "api.weather.gov" "$TMP/js.bin"; then echo "weather:     api.weather.gov"; else echo "FAIL: weather service address missing"; FAIL=1; fi
+  if grep -aqF "https://gatheringmoss.shop/pages/germinote-privacy-policy" "$TMP/js.bin"; then echo "privacy:     https://gatheringmoss.shop/pages/germinote-privacy-policy"; else echo "FAIL: privacy policy address missing"; FAIL=1; fi
   rm -rf "$TMP"
 fi
 

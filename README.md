@@ -8,6 +8,6 @@ A seed starting and gardening planner by Gathering Moss. Expo and React Native, 
 
 `npm ci`, then `npm test` and `npm run typecheck`.
 
-Build: run the "Android Build (AAB)" workflow (or push a change to `.github/build-android` on the build branch). It signs, checks and publishes the bundle as a release asset. It never uploads to a store.
+Build: run the "Android Build (AAB)" workflow (or merge a change to `.github/build-android` into main). It signs, checks and publishes the bundle as a release asset. It never uploads to a store.
 
-See [data sources](docs/data-sources.md) and the [privacy policy](docs/privacy.md).
+See [data sources](docs/data-sources.md) and the [privacy policy](https://gatheringmoss.shop/pages/germinote-privacy-policy).
