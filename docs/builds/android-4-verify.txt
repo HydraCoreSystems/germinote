@@ -1,0 +1,42 @@
+[36;1mset -uo pipefail[0m
+[36;1mREPORT="$RUNNER_TEMP/android-verify.txt"[0m
+[36;1mif [ -f "$REPORT" ]; then[0m
+[36;1m  { echo '### AAB check'; echo '```'; cat "$REPORT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"[0m
+[36;1m  ONE_LINE="$(sed -e 's/%/%25/g' "$REPORT" | awk '{printf "%s%%0A", $0}')"[0m
+[36;1m  echo "::notice title=AAB check::$ONE_LINE"[0m
+[36;1mfi[0m
+package:     com.gatheringmoss.germinote
+versionCode: 4
+versionName: 1.0.0
+debuggable:  no
+== permissions
+android.permission.ACCESS_NETWORK_STATE
+android.permission.BIND_JOB_SERVICE
+android.permission.CAMERA
+android.permission.DUMP
+android.permission.FOREGROUND_SERVICE
+android.permission.INTERNET
+android.permission.POST_NOTIFICATIONS
+android.permission.READ_APP_BADGE
+android.permission.RECEIVE_BOOT_COMPLETED
+android.permission.VIBRATE
+android.permission.WAKE_LOCK
+== production JS
+bundle:      base/assets/index.android.bundle (6319992 bytes), first bytes c61fbc03
+dev mock:    absent
+product:     com.gatheringmoss.germinote.monthly
+product:     com.gatheringmoss.germinote.annual
+weather:     api.weather.gov
+privacy:     https://gatheringmoss.shop/pages/germinote-privacy-policy
+== signing
+
+jar verified.
+
+signature:   verified
+Owner: CN=Germinote Upload, O=HydraCoreSystems, C=US
+Valid from: Tue Dec 08 17:57:31 UTC 2026 until: Sat Apr 25 17:57:31 UTC 2054
+
+
+upload key:  matches *** fingerprint
+AAB CHECK: PASS
+
