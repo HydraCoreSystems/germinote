@@ -121,7 +121,7 @@ export function diseaseFlags(hours: Hour[]): Flag[] {
   return out;
 }
 
-export type Alert = { id: string; level: "urgent" | "soon" | "note"; protective: boolean; title: string; risk: string; action: string; by: string; batchId?: string };
+export type Alert = { id: string; level: "urgent" | "soon" | "note"; protective: boolean; title: string; risk: string; action: string; by: string; batchId?: string; day?: Day };
 
 /** Every alert names what is at risk, what to do, and by when. No planting at risk means no alert. */
 export function alerts(batches: Batch[], w: Weather | null, today: Day): Alert[] {
@@ -137,7 +137,7 @@ export function alerts(batches: Batch[], w: Weather | null, today: Day): Alert[]
     const cold = next.find((d) => d.low <= limit);
     if (cold) {
       const kind = coldKind(cold.low);
-      found.push({ id: `cold-${b.id}`, batchId: b.id, level: "urgent", protective: true, title: `${kind ? kind[0].toUpperCase() + kind.slice(1) : "Cold night"} for your ${name}`, risk: `${name} ${place}. Low of ${cold.low} on ${long(cold.day)}.`, action: b.where === "container" || b.stage === "hardening" ? "Bring them inside." : kind === "freeze" || kind === "hard freeze" ? "Cover with cloth to the ground, or lift what you can." : "Lay row cover over them.", by: `By dusk ${cold.day === today ? "today" : short(addDays(cold.day, -1))}` });
+      found.push({ id: `cold-${b.id}`, batchId: b.id, day: cold.day, level: "urgent", protective: true, title: `${kind ? kind[0].toUpperCase() + kind.slice(1) : "Cold night"} for your ${name}`, risk: `${name} ${place}. Low of ${cold.low} on ${long(cold.day)}.`, action: b.where === "container" || b.stage === "hardening" ? "Bring them inside." : kind === "freeze" || kind === "hard freeze" ? "Cover with cloth to the ground, or lift what you can." : "Lay row cover over them.", by: `By dusk ${cold.day === today ? "today" : short(addDays(cold.day, -1))}` });
     }
     const hot = next.find((d) => d.high >= c.heatMax - b.sensitivity * 3);
     if (hot) found.push({ id: `heat-${b.id}`, batchId: b.id, level: "soon", protective: false, title: `Heat stress for your ${name}`, risk: `${name} ${place}. High of ${hot.high} on ${long(hot.day)}.`, action: "Water deeply early and rig afternoon shade.", by: `By the morning of ${short(hot.day)}` });

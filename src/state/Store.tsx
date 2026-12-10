@@ -7,12 +7,12 @@ import { State } from "../core/types";
 import { Weather, updateJournal } from "../core/weather";
 import { PRO_KEY, STATE_KEY, WEATHER_KEY, registerBackground } from "../services/background";
 import { startIap } from "../services/iap";
-import { reschedule } from "../services/notify";
+import { Permission, permission, reschedule } from "../services/notify";
 import { STALE_MS, Soil, fetchSoil, fetchWeather } from "../services/weatherFetch";
 
 type Ctx = {
   ready: boolean; state: State; update: (fn: (s: State) => State) => void; pro: boolean; setPro: (p: boolean) => void;
-  weather: Weather | null; soil: Soil | null; weatherError: string | null; refresh: (force?: boolean) => Promise<void>; today: string;
+  perm: Permission; checkPerm: () => void; weather: Weather | null; soil: Soil | null; weatherError: string | null; refresh: (force?: boolean) => Promise<void>; today: string;
 };
 const C = createContext<Ctx>(null as unknown as Ctx);
 export const useStore = () => useContext(C);
@@ -25,6 +25,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [weather, setWeather] = useState<Weather | null>(null);
   const [soil, setSoil] = useState<Soil | null>(null);
   const [weatherError, setError] = useState<string | null>(null);
+  const [perm, setPerm] = useState<Permission>("unknown");
+  const checkPerm = useCallback(() => { permission().then(setPerm).catch(() => undefined); }, []);
   const [today, setToday] = useState(() => toDay(new Date()));
   const live = useRef({ state, weather, busy: false, readable: true });
   live.current.state = state;
@@ -42,6 +44,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setReady(true);
     })();
     void registerBackground();
+    checkPerm();
     return startIap(setPro);
   }, []);
 
@@ -66,9 +69,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { if (ready) void refresh(); }, [ready, state.site?.zip, refresh]);
   useEffect(() => {
-    const sub = AppState.addEventListener("change", (s) => { if (s === "active") { setToday(toDay(new Date())); void refresh(); } });
+    const sub = AppState.addEventListener("change", (s) => { if (s === "active") { setToday(toDay(new Date())); checkPerm(); void refresh(); } });
     return () => sub.remove();
-  }, [refresh]);
+  }, [refresh, checkPerm]);
   useEffect(() => {
     if (!ready) return;
     const t = setTimeout(() => void reschedule(state, weather, pro).catch(() => undefined), 1500);
@@ -77,5 +80,5 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const update = useCallback((fn: (s: State) => State) => setState(fn), []);
   const unlock = useCallback((p: boolean) => { setPro(p); if (!p) void AsyncStorage.setItem(PRO_KEY, "0"); }, []);
-  return <C.Provider value={{ ready, state, update, pro, setPro: unlock, weather, soil, weatherError, refresh, today }}>{children}</C.Provider>;
+  return <C.Provider value={{ perm, checkPerm, ready, state, update, pro, setPro: unlock, weather, soil, weatherError, refresh, today }}>{children}</C.Provider>;
 }

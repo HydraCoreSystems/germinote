@@ -70,7 +70,7 @@ export default function More() {
         <ZipSetup />
         {state.site && <T k="small">Freeze dates from NOAA 1991 to 2020 normals, station {state.site.station}, {state.site.stationMiles} miles away. Zone from the 2023 USDA Plant Hardiness Zone Map.</T>}
         <Card>
-          <Check text="Reminders and frost alerts on this phone" on={state.settings.notify} onPress={async () => { const next = !state.settings.notify && (await allowNotifications()); update((s) => ({ ...s, settings: { ...s.settings, notify: next } })); }} />
+          <Check text="Reminders and frost alerts on this phone" on={state.settings.notify} onPress={async () => { const next = !state.settings.notify && (await allowNotifications()) === "granted"; update((s) => ({ ...s, settings: { ...s.settings, notify: next } })); }} />
           <Check text={pro ? "Show moon phases (traditional, never overrides freeze dates)" : "Moon phase view is in Pro, $4.99 a month or $29.99 a year"} on={pro && state.settings.moon} onPress={() => (pro ? update((s) => ({ ...s, settings: { ...s.settings, moon: !s.settings.moon } })) : router.push("/paywall"))} />
           <Check text="Measure reservoirs in liters" on={state.settings.units === "L"} onPress={() => update((s) => ({ ...s, settings: { ...s.settings, units: s.settings.units === "L" ? "gal" : "L" } }))} />
         </Card>
