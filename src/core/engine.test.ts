@@ -7,7 +7,7 @@ import { alerts, coldKind, gddDay, rainTotals, updateJournal, Weather } from "./
 import { dli, drift, mix, stageFor, vpd, DEFAULT_LINES } from "./hydro";
 import { emptyState, newBatch, readState } from "./defaults";
 import { graduate, harvest, newSystem, story } from "./bridge";
-import { FREE_PACKETS, FREE_TRAYS, MONTHLY_ID, ANNUAL_ID, gate } from "./plan";
+import { FREE_BATCHES, FREE_PACKETS, FREE_TRAYS, MONTHLY_ID, ANNUAL_ID, gate } from "./plan";
 import stations from "../../assets/data/stations.json";
 import zones from "../../assets/data/zones.json";
 
@@ -105,5 +105,47 @@ describe("hydro and the bridge", () => {
     expect([FREE_PACKETS, FREE_TRAYS, MONTHLY_ID, ANNUAL_ID]).toEqual([50, 3, "com.gatheringmoss.germinote.monthly", "com.gatheringmoss.germinote.annual"]);
     expect(gate(false, 50, 50)).toBe(false);
     expect(readState(JSON.stringify({ packets: [1, 2] })).packets).toHaveLength(2);
+  });
+});
+
+import { plan as noticePlan } from "./notices";
+describe("notifications", () => {
+  const today = "2027-03-01", at = (d: string, h: number) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10), h).getTime();
+  const base = () => { const s = emptyState(); s.site = site; s.packets = [{ id: "p", cropId: "tomato", variety: "Brandywine", house: "x", year: 2027, qty: 20, storage: "" }]; return s; };
+  const days = (lows: number[]): Weather => ({ fetched: 0, hours: [], obs: [], days: lows.map((low, i) => ({ day: `2027-03-${String(1 + i).padStart(2, "0")}`, low, high: low + 15, windMph: 5, rain: 0, pop: 0, sky: "Clear" })) });
+  it("names the crop on the morning a sowing window opens", () => {
+    const out = noticePlan({ state: base(), weather: null, pro: false, today: "2027-01-02", now: at("2027-01-02", 9), sent: [], spring, fall });
+    const sow = out.find((n) => n.kind === "sow" && n.title.includes("Tomato"))!;
+    expect(sow.title).toBe("Sow indoors Tomato starting today");
+    expect(new Date(sow.at).getHours()).toBe(8);
+    expect(out.every((n) => !n.title.includes("Lettuce"))).toBe(true);
+  });
+  it("sends a freeze alert the afternoon before the cold night, naming the plant, even on the free plan", () => {
+    const s = base(); s.batches = [{ ...newBatch("b", "tomato", "Brandywine", null, "2027-01-10", 6), stage: "outside", outside: "2027-02-20", where: "bed" }];
+    const out = noticePlan({ state: s, weather: days([40, 40, 31, 40]), pro: false, today, now: at(today, 9), sent: [], spring, fall });
+    const f = out.find((n) => n.kind === "frost")!;
+    expect(f.title).toContain("Tomato Brandywine");
+    expect(f.at).toBe(at("2027-03-02", 16));
+  });
+  it("does not repeat a frost alert already sent", () => {
+    const s = base(); s.batches = [{ ...newBatch("b", "tomato", "", null, "2027-01-10", 6), stage: "outside", outside: "2027-02-20", where: "bed" }];
+    const w = days([30, 40]);
+    const first = noticePlan({ state: s, weather: w, pro: false, today, now: at(today, 17), sent: [], spring, fall }).filter((n) => n.kind === "frost");
+    expect(first).toHaveLength(1);
+    expect(noticePlan({ state: s, weather: w, pro: false, today, now: at(today, 18), sent: [first[0].key], spring, fall }).filter((n) => n.kind === "frost")).toHaveLength(0);
+  });
+  it("keeps non protective weather alerts for Pro", () => {
+    const s = base(); s.batches = [{ ...newBatch("b", "tomato", "", null, "2027-01-10", 6), stage: "outside", outside: "2027-02-20", where: "bed" }];
+    const w = days([45, 45]); w.days[1].windMph = 40;
+    expect(noticePlan({ state: s, weather: w, pro: false, today, now: at(today, 9), sent: [], spring, fall }).some((n) => n.kind === "alert")).toBe(false);
+    expect(noticePlan({ state: s, weather: w, pro: true, today, now: at(today, 9), sent: [], spring, fall }).some((n) => n.kind === "alert")).toBe(true);
+  });
+});
+
+describe("the unruled batch limit", () => {
+  it("is one constant, counts live batches only, and never removes saved batches", () => {
+    expect(gate(false, FREE_BATCHES - 1, FREE_BATCHES)).toBe(true);
+    expect(gate(false, FREE_BATCHES, FREE_BATCHES)).toBe(false);
+    expect(gate(true, 999, FREE_BATCHES)).toBe(true);
   });
 });

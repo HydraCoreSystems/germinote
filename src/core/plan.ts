@@ -1,6 +1,7 @@
 /** The free tier and what Pro opens. Saved work is never removed or hidden by a gate. */
 export const FREE_PACKETS = 50;
 export const FREE_TRAYS = 3;
+/** NOT RULED BY PHIL. Placeholder chosen by the builder. Replace this one constant with the ruled number. */
 export const FREE_BATCHES = 6;
 export const FREE_SYSTEMS = 1;
 

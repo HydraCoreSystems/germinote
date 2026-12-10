@@ -16,7 +16,7 @@ import { c, season } from "../src/ui/theme";
 import { useSeason } from "../src/ui/useSeason";
 
 export default function Home() {
-  const { state, weather, weatherError, today, update, pro } = useStore();
+  const { state, weather, weatherError, today, update, pro, perm, checkPerm } = useStore();
   const router = useRouter(), inset = useSafeAreaInsets(), { width } = useWindowDimensions(), s = useSeason();
   const look = season(today);
   const w = Math.min(width, 560);
@@ -60,9 +60,10 @@ export default function Home() {
         </Card>
       ))}
 
-      {state.batches.length > 0 && !state.settings.notify && (
-        <Card tone="sun" onPress={async () => { if (await allowNotifications()) update((x) => ({ ...x, settings: { ...x.settings, notify: true } })); }}>
-          <T k="head">Turn on frost alerts</T><T k="small">Free. A reminder on this phone when your plants are at risk.</T>
+      {(state.batches.length > 0 || state.packets.length > 0) && (!state.settings.notify || perm === "denied") && (
+        <Card tone="sun" onPress={async () => { const p = await allowNotifications(); checkPerm(); if (p === "granted") update((x) => ({ ...x, settings: { ...x.settings, notify: true } })); }}>
+          <T k="head">{perm === "denied" ? "Alerts are blocked in phone settings" : "Turn on frost alerts"}</T>
+          <T k="small">{perm === "denied" ? "Tap to open settings and allow notifications. Frost alerts stay free." : "Free. A reminder on this phone when your plants are at risk, and the morning each sowing window opens."}</T>
         </Card>
       )}
 

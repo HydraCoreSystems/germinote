@@ -14,7 +14,8 @@ export function ZipSetup({ done }: { done?: () => void }) {
   const save = () => {
     const z = (zips as unknown as Record<string, [number, number, string]>)[zip.trim()];
     const site = z && buildSite(zip.trim(), z[2], z[0], z[1], (zones as Record<string, string>)[zip.trim()] ?? null, stations as unknown as StationRow[]);
-    if (!site) { setError("That ZIP code is not in the table. Check it, or try a neighboring one."); return; }
+    if (!/^\d{5}$/.test(zip.trim())) { setError("Germinote needs a five digit United States ZIP code. Forecasts, freeze dates and soil readings come from United States sources, so other countries are not supported yet."); return; }
+    if (!site) { setError("That ZIP code is not in the United States table. Check it, or try a neighboring ZIP. Germinote works only in the United States for now."); return; }
     setError("");
     update((s) => ({ ...s, site }));
     done?.();
@@ -22,8 +23,9 @@ export function ZipSetup({ done }: { done?: () => void }) {
   return (
     <Card>
       <T k="head">Where do you grow?</T>
+      <T k="small" color={c.frost}>Germinote works in the United States for now. Freeze dates, forecasts and soil readings come from United States sources.</T>
       <T k="small">Your ZIP code stays on this phone. It picks your freeze dates, your zone and your forecast.</T>
-      <Field label="ZIP code" value={zip} onChange={setZip} numeric placeholder="46802" />
+      <Field label="ZIP code" value={zip} onChange={setZip} numeric placeholder="Five digit US ZIP, like 46802" />
       {error ? <T color={c.berry}>{error}</T> : null}
       <Button label="Set my dates" onPress={save} disabled={zip.trim().length !== 5} />
     </Card>
