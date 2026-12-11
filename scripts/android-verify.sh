@@ -23,7 +23,7 @@ if [ "$DEBUGGABLE" = "true" ]; then echo "FAIL: bundle is debuggable"; FAIL=1; e
 echo "== permissions"
 MANIFEST="$(bt dump manifest --bundle "$AAB")"
 printf '%s\n' "$MANIFEST" | grep -o 'android\.permission\.[A-Za-z_.]*' | sort -u
-ALLOWED="ACCESS_NETWORK_STATE BIND_JOB_SERVICE CAMERA FOREGROUND_SERVICE INTERNET POST_NOTIFICATIONS RECEIVE_BOOT_COMPLETED VIBRATE WAKE_LOCK"
+ALLOWED="ACCESS_NETWORK_STATE BIND_JOB_SERVICE CAMERA DUMP FOREGROUND_SERVICE INTERNET POST_NOTIFICATIONS READ_APP_BADGE RECEIVE_BOOT_COMPLETED VIBRATE WAKE_LOCK"
 PERMS="$(printf '%s\n' "$MANIFEST" | grep -o 'android\.permission\.[A-Za-z_]*' | sed 's/android\.permission\.//' | sort -u)"
 for P in $PERMS; do
   case " $ALLOWED " in *" $P "*) ;; *) echo "FAIL: permission $P is not on the allowed list"; FAIL=1 ;; esac

@@ -26,12 +26,7 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO",
         "android.permission.USE_BIOMETRIC",
-        "android.permission.USE_FINGERPRINT",
-        "android.permission.DUMP",
-        "me.everything.badger.permission.BADGE_COUNT_READ",
-        "com.android.launcher.permission.READ_SETTINGS",
-        "com.htc.launcher.permission.READ_SETTINGS",
-        "com.sonyericsson.home.permission.BROADCAST_BADGE"
+        "android.permission.USE_FINGERPRINT"
       ]
     },
     "web": {
