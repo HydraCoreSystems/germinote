@@ -9,7 +9,7 @@ export const MONTHLY_ID = "com.gatheringmoss.germinote.monthly";
 export const ANNUAL_ID = "com.gatheringmoss.germinote.annual";
 
 export type Feature = "records" | "hardening" | "succession" | "math" | "companions" | "journal" | "microclimate" | "moon"
-  | "alerts" | "disease" | "soil" | "chill" | "sharpen" | "weatherJournal" | "mixing" | "drift" | "topups" | "dli" | "tent" | "findings" | "history";
+  | "alerts" | "disease" | "soil" | "chill" | "weatherJournal" | "mixing" | "drift" | "topups" | "dli" | "tent" | "findings" | "history";
 
 export const FEATURE_PITCH: Record<Feature, string> = {
   records: "Germination records show which seed house and which year actually came up for you.",
@@ -24,7 +24,6 @@ export const FEATURE_PITCH: Record<Feature, string> = {
   disease: "Disease pressure flags warn of blight and mildew weather with the moves that counter it.",
   soil: "Soil temperature tells you when the ground is truly ready.",
   chill: "Chill hours show whether your fruit trees have had enough winter.",
-  sharpen: "In season sharpening reads this year, not just the thirty year average.",
   weatherJournal: "The weather journal keeps forecast against actual, year over year.",
   mixing: "Saved nutrient lines, top up math, overshoot warnings and a mixing log.",
   drift: "Drift alerts name the likely cause before roots suffer.",

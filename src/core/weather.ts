@@ -166,16 +166,6 @@ export function nextCold(w: Weather | null, today: Day) {
   return d ? { day: d.day, low: d.low, kind: coldKind(d.low)! } : null;
 }
 
-/** Leans the thirty year average toward this year when recent nights run warm or cold against forecast. */
-export function sharpen(springRiskPct: number, w: Weather | null, today: Day, targetDay: Day) {
-  if (!w) return { percent: springRiskPct, why: "No forecast yet, so this is the thirty year record alone." };
-  const covered = w.days.filter((d) => d.day >= targetDay);
-  if (!covered.length) return { percent: springRiskPct, why: "That date is past the forecast, so this is the thirty year record alone." };
-  const min = Math.min(...covered.map((d) => d.low));
-  const percent = min <= 32 ? Math.max(springRiskPct, 80) : min >= 45 ? Math.round(springRiskPct * 0.6) : springRiskPct;
-  return { percent, why: `Coldest forecast night from ${short(targetDay)} is ${min}, blended with the thirty year record.` };
-}
-
 /** A soil estimate from the recent air temperature. Always labeled as an estimate. */
 export function soilEstimate(journal: JournalDay[], w: Weather | null) {
   const temps = journal.filter((j) => j.actualLow != null).slice(-7).map((j) => (j.actualLow! + j.actualHigh!) / 2);

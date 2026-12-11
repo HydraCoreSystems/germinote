@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { CHILL_CROPS } from "../src/core/crops";
-import { springRisk } from "../src/core/climate";
+import { freezeOdds } from "../src/core/climate";
 import { long, short, weekday } from "../src/core/date";
-import { alerts, chillTotal, confidence, coldKind, diseaseFlags, forecastMisses, nextCold, rainTotals, sharpen, soilEstimate, gddSince } from "../src/core/weather";
+import { alerts, chillTotal, confidence, coldKind, diseaseFlags, forecastMisses, nextCold, rainTotals, soilEstimate, gddSince } from "../src/core/weather";
 import { useStore } from "../src/state/Store";
 import { Button, Card, Field, Pill, Pills, Pro, Row, Screen, Section, Stat, T } from "../src/ui/kit";
 import { c } from "../src/ui/theme";
@@ -21,7 +21,7 @@ export default function WeatherPage() {
   const estimate = soilEstimate(state.journal, weather);
   const season = gddSince(state.journal, `${today.slice(0, 4)}-01-01`, { gddBase: 50, gddCeil: 86 });
   const chill = chillTotal(state.journal, today);
-  const risk = s && today < s.spring.late ? sharpen(springRisk(s.spring, s.spring.average), weather, today, s.spring.average) : null;
+  const odds = s && today < s.spring.late ? freezeOdds(s.spring) : null;
   return (
     <Screen back title="Weather" sub={weather ? `National Weather Service. Fetched ${new Date(weather.fetched).toLocaleDateString([], { month: "short", day: "numeric" })} at ${new Date(weather.fetched).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, ${ageWords(Date.now() - weather.fetched)}.` : "National Weather Service."}>
       {!state.site && <T>Set your ZIP code on the Today screen to get a forecast.</T>}
@@ -79,8 +79,11 @@ export default function WeatherPage() {
         <T k="small">Pest timing, a rough guide: many pests wake on heat. Start checking for aphids near 150, cabbage worms near 200 and squash bugs near 600.</T>
       </Section>
 
-      {risk && <Section title="This year, sharpened">
-        <Pro feature="sharpen"><Card><T k="big">{risk.percent}%</T><T>chance of a freeze after your average date, {s && long(s.spring.average)}.</T><T k="small">{risk.why}</T></Card></Pro>
+      {odds && <Section title="Spring freeze odds">
+        <Card>
+          {odds.map((o) => <Row key={o.chance} style={{ justifyContent: "space-between" }}><T>{long(o.day)}</T><T k="num" color={c.frost}>{o.chance} in 100</T></Row>)}
+          <T k="small">From NOAA 1991 to 2020 normals at 32 degrees: the chance that a freeze still comes after each date. These three dates are all the record gives. Nothing is estimated between or beyond them.</T>
+        </Card>
       </Section>}
 
       <Section title="Chill hours">

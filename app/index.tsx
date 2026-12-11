@@ -34,7 +34,7 @@ export default function Home() {
   if (!s) return <Screen header={header}>{recovery && <Card tone="sun" onPress={dismissRecovery}><T k="head">Some saved data could not be read</T><T>{recovery.join(", ")} could not be read. An untouched copy of everything was set aside on this phone, and the rest of your garden loaded normally. Tap to dismiss.</T></Card>}
 <ZipSetup /><T k="quote">What to sow, when to sow it, how it is doing, and what comes next.</T></Screen>;
 
-  const target = s.spring.average >= today ? { day: s.spring.average, label: "until your average last freeze", late: `1 in 10 years it comes after ${short(s.spring.late)}` } : { day: s.fall.average, label: "until your average first fall freeze", late: `1 in 10 years it comes before ${short(s.fall.early)}` };
+  const target = s.spring.average >= today ? { day: s.spring.average, label: "until the usual last spring freeze", late: `Half of years still freeze after this date, and 1 in 10 years it comes after ${short(s.spring.late)}` } : { day: s.fall.average, label: "until the usual first fall freeze", late: `Half of years freeze before this date, and 1 in 10 years it comes before ${short(s.fall.early)}` };
   const days = Math.max(0, diffDays(today, target.day));
   const mine = new Set([...state.packets.map((p) => p.cropId), ...state.batches.map((b) => b.cropId)]);
   const all = upcoming(CROPS, s.spring, s.fall, today, 150);

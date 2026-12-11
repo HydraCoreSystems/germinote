@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CROPS, cropById } from "./crops";
-import { buildSite, frostRange, springRisk, StationRow } from "./climate";
+import { buildSite as build, freezeOdds, frostRange, StationRow } from "./climate";
 import { sowPlan, upcoming } from "./sow";
 import { germPercent, hardeningSchedule, reminders, seedsToStart, supplies } from "./garden";
 import { alerts, coldKind, gddDay, rainTotals, updateJournal, Weather } from "./weather";
@@ -13,7 +13,7 @@ import { FREE_BATCHES, FREE_PACKETS, FREE_TRAYS, MONTHLY_ID, ANNUAL_ID, gate } f
 import stations from "../../assets/data/stations.json";
 import zones from "../../assets/data/zones.json";
 
-const site = buildSite("46802", "Fort Wayne, IN", 41.07, -85.15, (zones as Record<string, string>)["46802"], stations as unknown as StationRow[])!;
+const site = build("46802", "Fort Wayne, IN", 41.07, -85.15, (zones as Record<string, string>)["46802"], stations as unknown as StationRow[]).site!;
 const spring = frostRange(site, 2027, "spring", "freeze")!, fall = frostRange(site, 2027, "fall", "freeze")!;
 
 describe("frost and sow engine", () => {
@@ -22,8 +22,8 @@ describe("frost and sow engine", () => {
     expect(spring.early < spring.average && spring.average < spring.late).toBe(true);
     expect(fall.early < fall.average && fall.average < fall.late).toBe(true);
     expect(spring.average.startsWith("2027-04")).toBe(true);
-    expect(springRisk(spring, spring.average)).toBe(50);
-    expect(springRisk(spring, spring.late)).toBe(10);
+    expect(freezeOdds(spring).map((o) => o.chance)).toEqual([90, 50, 10]);
+    expect(freezeOdds(spring).map((o) => o.day)).toEqual([spring.early, spring.average, spring.late]);
   });
   it("moves later in a colder spot", () => {
     const o = frostRange(site, 2027, "spring", "freeze", [{ id: "1", label: "Low spot", days: 7, reason: "cold pools" }])!;
