@@ -16,7 +16,7 @@ import { c } from "../../src/ui/theme";
 const clock = (h: number) => `${h % 12 || 12} ${h % 24 < 12 ? "AM" : "PM"}`;
 
 export default function System() {
-  const { id } = useLocalSearchParams<{ id: string }>(), { state, update, today, pro } = useStore(), router = useRouter(), { width } = useWindowDimensions();
+  const { id } = useLocalSearchParams<{ id: string }>(), { state, update, today, pro, line } = useStore(), router = useRouter(), { width } = useWindowDimensions();
   const x = state.systems.find((s) => s.id === id);
   const [r, setR] = useState({ ec: "", ph: "", water: "", top: "" }), [lamp, setLamp] = useState({ watts: "", height: "12", area: "4" }), [air, setAir] = useState({ t: "", rh: "" }), [seen, setSeen] = useState("");
   if (!x) return <Screen back title="System not found"><T>It may have been removed.</T></Screen>;
@@ -24,7 +24,7 @@ export default function System() {
   const st = stageFor(x.cropId, batch?.sown ?? x.lastChange, today), band = x.ecTarget ?? st.band.ec, res = reservoir(x, today);
   const set = (patch: Partial<HydroSystem>) => update((s) => ({ ...s, systems: s.systems.map((y) => (y.id === x.id ? { ...y, ...patch } : y)) }));
   const light = dli(x.ppfd, x.lightHours), issues = drift(x, st.band), last = x.readings[x.readings.length - 1];
-  const readings = pro ? x.readings : x.readings.slice(-14);
+  const readings = x.readings;
   const w = Math.min(width, 560) - 36 - 30;
   const log = () => {
     set({ readings: [...x.readings, { id: uid(), day: today, ec: parseFloat(r.ec), ph: parseFloat(r.ph), waterF: r.water ? parseFloat(r.water) : null, topUpGal: parseFloat(r.top) || 0 }] });
@@ -41,7 +41,7 @@ export default function System() {
 
       <Card tone={res.days <= 1 ? "berry" : "frost"}>
         <Row><T k="big">{Math.max(0, res.days)}</T><View style={{ flex: 1 }}><T k="head">days to reservoir change</T><T k="small">Due {short(res.due)}.</T></View></Row>
-        {pro ? <T k="small">{res.added} {res.added === 1 ? "gallon" : "gallons"} topped up since the last change.{res.replaced ? " You have replaced a full reservoir's worth. Change it now." : ""}</T> : <T k="small">Top up accounting is in Pro, $4.99 a month or $29.99 a year.</T>}
+        {pro ? <T k="small">{res.added} {res.added === 1 ? "gallon" : "gallons"} topped up since the last change.{res.replaced ? " You have replaced a full reservoir's worth. Change it now." : ""}</T> : <T k="small">Top up accounting is in Pro. {line}.</T>}
         {x.type === "kratky" && <T k="small">{AIR_GAP}</T>}
         <Button ghost label="I changed the reservoir today" onPress={() => set({ lastChange: today })} />
       </Card>
@@ -87,7 +87,7 @@ export default function System() {
           {num(air.t) && num(air.rh) && <T>VPD {vpd(+air.t, +air.rh)} kPa. {vpdAdvice(vpd(+air.t, +air.rh), vpdBand(st.stage))}</T>}
           {pro && <Button ghost label="Save to diary" disabled={!num(air.t) || !num(air.rh)} onPress={() => { set({ tent: [...x.tent, { id: uid(), day: today, tempF: +air.t, rh: +air.rh }] }); setAir({ t: "", rh: "" }); }} />}
         </Card>
-        <Pro feature="tent">
+        <Pro feature="tent" keep={x.tent.slice(-6).reverse().map((e) => <T key={e.id} k="small">{short(e.day)}: {e.tempF} degrees, {e.rh} percent, VPD {vpd(e.tempF, e.rh)}.</T>)}>
           {x.tent.slice(-6).reverse().map((e) => <T key={e.id} k="small">{short(e.day)}: {e.tempF} degrees, {e.rh} percent, VPD {vpd(e.tempF, e.rh)}. {vpdAdvice(vpd(e.tempF, e.rh), vpdBand(st.stage))}</T>)}
           {x.tent.slice(-5).filter((e) => vpd(e.tempF, e.rh) > 1.6).length >= 3 && <Card tone="sun"><T>Pattern: most recent entries are too dry. Slow the exhaust fan or add a humidifier.</T></Card>}
           {x.tent.slice(-5).filter((e) => vpd(e.tempF, e.rh) < 0.4).length >= 3 && <Card tone="sun"><T>Pattern: most recent entries are too damp. Add exhaust, especially at lights off.</T></Card>}
@@ -95,7 +95,7 @@ export default function System() {
       </Section>
 
       <Section title="Findings log">
-        <Pro feature="findings">
+        <Pro feature="findings" keep={x.findings.slice().reverse().map((f) => <T key={f.id} k="small">{short(f.day)}: {f.what}. {f.note}</T>)}>
           <Pills>{WATCH.map((k) => <Pill key={k.what} label={k.what} onPress={() => set({ findings: [...x.findings, { id: uid(), day: today, what: k.what, note: seen }] })} />)}</Pills>
           <Field label="Note to save with it" value={seen} onChange={setSeen} />
           {x.findings.slice().reverse().map((f) => <T key={f.id} k="small">{short(f.day)}: {f.what}. {f.note}</T>)}

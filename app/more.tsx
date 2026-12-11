@@ -13,7 +13,7 @@ import { ZipSetup } from "../src/ui/Setup";
 import { c } from "../src/ui/theme";
 
 export default function More() {
-  const { state, update, today, pro } = useStore(), router = useRouter();
+  const { state, update, today, pro, line } = useStore(), router = useRouter();
   const [open, setOpen] = useState("");
   const [cropId, setCrop] = useState("tomato"), [plants, setPlants] = useState("12"), [percent, setPercent] = useState(""), [wide, setWide] = useState("4"), [long_, setLong] = useState("8");
   const [cells, setCells] = useState(72), [pot, setPot] = useState("4"), [first, setFirst] = useState(today), [every, setEvery] = useState("14"), [times, setTimes] = useState("4");
@@ -39,14 +39,14 @@ export default function More() {
         <T k="big" color={c.moss}>{math.seeds} seed</T>{math.why.map((w) => <T key={w} k="small">{w}</T>)}
         <T k="small">{percent ? "Using the percentage you typed." : tested ? "Using your latest germination test." : "Using a typical 80 percent. Test a packet for a better number."}</T>
         <Row><Field label="Bed width ft" value={wide} onChange={setWide} numeric /><Field label="Bed length ft" value={long_} onChange={setLong} numeric /></Row>
-        <T>That bed holds about {squareFootCount(crop, +wide || 0, +long_ || 0)} {crop.name.toLowerCase()} plants at {crop.spacing} inch spacing.</T>
+        <T>That bed holds about {squareFootCount(crop, +wide || 0, +long_ || 0)} {crop.name.toLowerCase()} plants. Estimate: whole plants on a square grid at {crop.spacing} inch spacing, with no room taken for paths or edges.</T>
         <Pills>{[32, 50, 72].map((n) => <Pill key={n} label={`${n} cell trays`} on={cells === n} onPress={() => setCells(n)} />)}</Pills>
         <Field label="Pot up size, inches" value={pot} onChange={setPot} numeric />
         <Row><Stat value={String(kit.trays)} label="trays" /><Stat value={String(kit.pots)} label="pots" /><Stat value={`${kit.soilQuarts} qt`} label="soil mix" /><Stat value={String(kit.shelves)} label="2 by 4 ft shelves" /></Row>
       </Card></Pro>}
 
       {head("succession", "Succession sowing", "Spread the harvest. Dates join your season calendar.")}
-      {open === "succession" && <Pro feature="succession"><Card>
+      {open === "succession" && <Pro feature="succession" keep={<Card>{state.successions.map((x) => <Row key={x.id} style={{ justifyContent: "space-between" }}><T style={{ flex: 1 }}>{cropById(x.cropId).name}: {successionDates(x).map(short).join(", ")}</T><Pill label="Remove" onPress={() => update((s) => ({ ...s, successions: s.successions.filter((y) => y.id !== x.id) }))} /></Row>)}</Card>}><Card>
         {cropPicker}
         <DayStepper label="First sowing" day={first} onChange={setFirst} />
         <Row><Field label="Days between" value={every} onChange={setEvery} numeric /><Field label="Sowings" value={times} onChange={setTimes} numeric /></Row>
@@ -58,7 +58,7 @@ export default function More() {
       {open === "recap" && <Pro feature="journal"><Button label="Make my season recap (PDF)" onPress={() => void sharePdf(recapHtml(state, today))} /></Pro>}
 
       {head("micro", "My microclimate", "Move every date to match your yard, and keep the reason.")}
-      {open === "micro" && <Pro feature="microclimate"><Card>
+      {open === "micro" && <Pro feature="microclimate" keep={<Card>{state.offsets.map((o) => <Row key={o.id} style={{ justifyContent: "space-between" }}><T style={{ flex: 1 }}>{o.label}: {Math.abs(o.days)} days {o.days >= 0 ? "colder" : "warmer"}. {o.reason}</T><Pill label="Remove" onPress={() => update((s) => ({ ...s, offsets: s.offsets.filter((y) => y.id !== o.id) }))} /></Row>)}</Card>}><Card>
         {state.offsets.map((o) => <Row key={o.id} style={{ justifyContent: "space-between" }}><T style={{ flex: 1 }}>{o.label}: {Math.abs(o.days)} days {o.days >= 0 ? "colder" : "warmer"}. {o.reason}</T><Pill label="Remove" onPress={() => update((s) => ({ ...s, offsets: s.offsets.filter((y) => y.id !== o.id) }))} /></Row>)}
         <Field label="Spot" value={off.label} onChange={(label) => setOff({ ...off, label })} placeholder="Low back corner" />
         <Field label="Why" value={off.reason} onChange={(reason) => setOff({ ...off, reason })} placeholder="Frost settles there" />
@@ -68,10 +68,10 @@ export default function More() {
 
       <Section title="Settings">
         <ZipSetup />
-        {state.site && <T k="small">Freeze dates from NOAA 1991 to 2020 normals, station {state.site.station}, {state.site.stationMiles} miles away. Zone from the 2023 USDA Plant Hardiness Zone Map.</T>}
+        {state.site && <T k="small">Freeze dates from NOAA 1991 to 2020 normals, station {state.site.station}, {state.site.stationMiles} miles away{state.site.stationElevFt != null ? `, ${state.site.stationElevFt.toLocaleString("en-US")} feet up` : ""}. Zone from the 2023 USDA Plant Hardiness Zone Map.</T>}
         <Card>
           <Check text="Reminders and frost alerts on this phone" on={state.settings.notify} onPress={async () => { const next = !state.settings.notify && (await allowNotifications()) === "granted"; update((s) => ({ ...s, settings: { ...s.settings, notify: next } })); }} />
-          <Check text={pro ? "Show moon phases (traditional, never overrides freeze dates)" : "Moon phase view is in Pro, $4.99 a month or $29.99 a year"} on={pro && state.settings.moon} onPress={() => (pro ? update((s) => ({ ...s, settings: { ...s.settings, moon: !s.settings.moon } })) : router.push("/paywall"))} />
+          <Check text={pro ? "Show moon phases (traditional, never overrides freeze dates)" : `Moon phase view is in Pro. ${line}`} on={pro && state.settings.moon} onPress={() => (pro ? update((s) => ({ ...s, settings: { ...s.settings, moon: !s.settings.moon } })) : router.push("/paywall"))} />
           <Check text="Measure reservoirs in liters" on={state.settings.units === "L"} onPress={() => update((s) => ({ ...s, settings: { ...s.settings, units: s.settings.units === "L" ? "gal" : "L" } }))} />
         </Card>
         <Button ghost label={pro ? "Your plan: Pro" : "Your plan: Free. See Pro"} onPress={() => router.push("/paywall")} />

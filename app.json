@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.gatheringmoss.germinote",
-      "versionCode": 4,
+      "versionCode": 5,
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "backgroundColor": "#F3ECDC",
@@ -26,7 +26,12 @@
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.RECORD_AUDIO",
         "android.permission.USE_BIOMETRIC",
-        "android.permission.USE_FINGERPRINT"
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.DUMP",
+        "me.everything.badger.permission.BADGE_COUNT_READ",
+        "com.android.launcher.permission.READ_SETTINGS",
+        "com.htc.launcher.permission.READ_SETTINGS",
+        "com.sonyericsson.home.permission.BROADCAST_BADGE"
       ]
     },
     "web": {

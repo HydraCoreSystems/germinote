@@ -23,6 +23,11 @@ export function harvest(s: State, batchId: string, day: Day, note: string): Stat
   return { ...s, batches: s.batches.map((b) => (b.id === batchId ? { ...b, stage: "harvested", harvested: day, harvestNote: note, waterEvery: 0 } : b)), systems: s.systems.map((x) => (x.batchId === batchId ? { ...x, batchId: null } : x)) };
 }
 
+/** Closing is free for everyone and keeps the whole record. Harvested, lost and closed batches stop counting toward any limit. */
+export function closeBatch(s: State, batchId: string, outcome: "harvested" | "lost" | "closed", day: Day, note: string): State {
+  return { ...s, batches: s.batches.map((b): Batch => (b.id === batchId ? { ...b, stage: outcome, harvested: day, harvestNote: note, waterEvery: 0 } : b)), systems: s.systems.map((x) => (x.batchId === batchId ? { ...x, batchId: null } : x)), trays: s.trays.map((t) => ({ ...t, cells: t.cells.map((v) => (v === batchId ? null : v)) })) };
+}
+
 export function story(s: State, b: Batch): { day: Day; text: string }[] {
   const p = s.packets.find((x) => x.id === b.packetId), c = cropById(b.cropId);
   const sys = s.systems.find((x) => x.id === b.systemId);
@@ -32,7 +37,7 @@ export function story(s: State, b: Batch): { day: Day; text: string }[] {
   if (b.hardenStart) out.push({ day: b.hardenStart, text: "Hardening off began" });
   if (b.outside) out.push({ day: b.outside, text: `Moved outside to the ${b.where}` });
   if (sys) out.push({ day: sys.lastChange, text: `Growing in ${sys.name}` });
-  if (b.harvested) out.push({ day: b.harvested, text: `Harvest: ${b.harvestNote || "done"}` });
+  if (b.harvested) out.push({ day: b.harvested, text: `${b.stage === "lost" ? "Lost" : b.stage === "closed" ? "Closed" : "Harvest"}: ${b.harvestNote || "done"}` });
   for (const n of b.notes) out.push({ day: n.day, text: n.text });
   return out.sort((x, y) => x.day.localeCompare(y.day));
 }

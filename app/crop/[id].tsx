@@ -3,7 +3,7 @@ import React from "react";
 import { View } from "react-native";
 import { COMPANIONS, cropById } from "../../src/core/crops";
 import { diffDays, short } from "../../src/core/date";
-import { environment } from "../../src/core/garden";
+import { environment, sqFtPerPlant } from "../../src/core/garden";
 import { Window, sowPlan } from "../../src/core/sow";
 import { useStore } from "../../src/state/Store";
 import { Plant } from "../../src/ui/art";
@@ -31,7 +31,7 @@ export default function CropPage() {
         {when("Sow indoors", p.indoor, "#5E7F3C")}{when("Transplant", p.transplant, c.sun)}{when("Direct sow", p.direct, "#8A6446")}{when("Fall sowing", p.fall, c.berry)}{when("Harvest from", p.harvest, c.moss)}
       </> : <Button label="Set your ZIP code to see dates" onPress={() => router.replace("/")} />}
       <Section title="Sowing">
-        <Card><Row><Stat value={`${crop.depth}"`} label="sow depth" /><Stat value={`${crop.spacing}"`} label="spacing" /><Stat value={String(crop.perSqFt < 1 ? `1 per ${Math.round(1 / crop.perSqFt)}` : crop.perSqFt)} label={crop.perSqFt < 1 ? "square feet" : "per square foot"} /></Row></Card>
+        <Card><Row><Stat value={`${crop.depth}"`} label="sow depth" /><Stat value={`${crop.spacing}"`} label="spacing" /><Stat value={String(sqFtPerPlant(crop))} label="sq ft per plant" /></Row></Card>
         <Card tone="sun"><T k="label">Germination warmth</T><T>{env.heat}</T></Card>
         <Card><T k="label">Light after sprouting</T><T>{grown.light}</T><T k="label">Air</T><T>{grown.air}</T></Card>
         <Card><Row><Stat value={`${crop.viability} yr`} label="seed stays good" /><Stat value={crop.tender === "tender" ? "Tender" : crop.tender === "half" ? "Half hardy" : "Hardy"} label="cold" /><Stat value={`${crop.gddBase}°`} label="growth starts" /></Row></Card>

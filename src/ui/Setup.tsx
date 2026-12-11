@@ -13,11 +13,12 @@ export function ZipSetup({ done }: { done?: () => void }) {
   const [error, setError] = useState("");
   const save = () => {
     const z = (zips as unknown as Record<string, [number, number, string]>)[zip.trim()];
-    const site = z && buildSite(zip.trim(), z[2], z[0], z[1], (zones as Record<string, string>)[zip.trim()] ?? null, stations as unknown as StationRow[]);
+    const built = z && buildSite(zip.trim(), z[2], z[0], z[1], (zones as Record<string, string>)[zip.trim()] ?? null, stations as unknown as StationRow[]);
     if (!/^\d{5}$/.test(zip.trim())) { setError("Germinote needs a five digit United States ZIP code. Forecasts, freeze dates and soil readings come from United States sources, so other countries are not supported yet."); return; }
-    if (!site) { setError("That ZIP code is not in the United States table. Check it, or try a neighboring ZIP. Germinote works only in the United States for now."); return; }
+    if (!built) { setError("That ZIP code is not in the United States table. Check it, or try a neighboring ZIP. Germinote works only in the United States for now."); return; }
+    if (built.error !== undefined) { setError(built.error); return; }
     setError("");
-    update((s) => ({ ...s, site }));
+    update((s) => ({ ...s, site: built.site }));
     done?.();
   };
   return (

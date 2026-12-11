@@ -3,7 +3,7 @@ import { Offset, Site } from "./climate";
 
 export type Packet = { id: string; cropId: string; variety: string; house: string; year: number; qty: number; storage: string };
 export type GermTest = { id: string; packetId: string; day: Day; seeds: number; sprouted: number };
-export type Stage = "sown" | "germinated" | "potted" | "hardening" | "outside" | "hydro" | "harvested" | "lost";
+export type Stage = "sown" | "germinated" | "potted" | "hardening" | "outside" | "hydro" | "harvested" | "lost" | "closed";
 export type Photo = { id: string; uri: string; day: Day; caption: string };
 export type Batch = {
   id: string; cropId: string; variety: string; packetId: string | null; sown: Day; seeds: number; stage: Stage;

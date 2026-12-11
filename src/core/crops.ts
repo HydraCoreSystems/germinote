@@ -22,6 +22,8 @@ export type Crop = {
   heatMax: number;
   fallSow: boolean;
   chill?: number;
+  /** A night low at or below this hurts the crop, when its own note states one. Otherwise the class default applies. */
+  coldHurts?: number;
   note: string;
 };
 
@@ -78,7 +80,11 @@ export const CROPS: Crop[] = rows.map(([id, name, kind, motif, tint, tender, ind
   gddBase, gddCeil, spacing, perSqFt, depth, viability, heatMax, fall, note]) => ({
   id, name, kind, motif, tint, tender, indoor, transplant, direct, germDays, germTemp, maturity,
   maturityFrom: mf === "t" ? "transplant" : "seed", gddBase, gddCeil, spacing, perSqFt, depth, viability, heatMax, fallSow: !!fall, note,
+  coldHurts: id === "basil" ? 40 : undefined,
 }));
+
+/** The night low at or below which a planting is worth an alert. The crop's own stated limit wins over its class. */
+export const coldLimit = (c: Crop, sensitivity: number) => (c.coldHurts ?? (c.tender === "tender" ? 38 : c.tender === "half" ? 31 : 26)) + sensitivity * 3;
 
 export const cropById = (id: string): Crop => CROPS.find((c) => c.id === id) ?? CROPS[0];
 

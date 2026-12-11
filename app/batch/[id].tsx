@@ -1,11 +1,12 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Image, View } from "react-native";
-import { graduate, harvest, story } from "../../src/core/bridge";
+import { closeBatch, graduate, story } from "../../src/core/bridge";
 import { cropById } from "../../src/core/crops";
 import { diffDays, long, short } from "../../src/core/date";
 import { DAMPING_CHECKLIST, TRANSPLANT_CHECKLIST, actualDays, environment, expectedGermination, hardeningSchedule } from "../../src/core/garden";
 import { targetKey } from "../../src/core/hydro";
+import { isLive } from "../../src/core/plan";
 import { Batch } from "../../src/core/types";
 import { gddSince, gddWanted } from "../../src/core/weather";
 import { uid, useStore } from "../../src/state/Store";
@@ -18,12 +19,12 @@ import { STAGE_LABEL } from "../grow";
 export default function BatchPage() {
   const { id } = useLocalSearchParams<{ id: string }>(), { state, update, today, weather } = useStore(), router = useRouter();
   const b = state.batches.find((x) => x.id === id);
-  const [sprouted, setSprouted] = useState(""), [note, setNote] = useState("");
+  const [sprouted, setSprouted] = useState(""), [note, setNote] = useState(""), [closeNote, setCloseNote] = useState("");
   if (!b) return <Screen back title="Batch not found"><T>It may have been removed.</T></Screen>;
   const crop = cropById(b.cropId), e = expectedGermination(crop, b.sown), env = environment(crop, b.stage), days = actualDays(b);
   const set = (patch: Partial<Batch>) => update((s) => ({ ...s, batches: s.batches.map((x) => (x.id === b.id ? { ...x, ...patch } : x)) }));
   const toggle = (item: string) => set({ checks: b.checks.includes(item) ? b.checks.filter((x) => x !== item) : [...b.checks, item] });
-  const done = b.stage === "harvested" || b.stage === "lost";
+  const done = !isLive(b);
   const gdd = gddSince(state.journal, b.outside ?? b.sown, crop);
   const photo = async (camera: boolean) => { const uri = await pickPhoto(camera); if (uri) set({ photos: [{ id: uid(), uri, day: today, caption: STAGE_LABEL[b.stage] }, ...b.photos] }); };
 
@@ -105,15 +106,27 @@ export default function BatchPage() {
       )}
 
       <Section title="Journal">
+        {b.photos.map((p) => <View key={p.id}><Image source={{ uri: p.uri }} style={{ width: "100%", height: 200, borderRadius: 18 }} /><T k="small">{short(p.day)}, {p.caption}</T></View>)}
         <Pro feature="journal">
           <Pills><Pill label="Take a photo" onPress={() => void photo(true)} /><Pill label="Add from phone" onPress={() => void photo(false)} /></Pills>
-          {b.photos.map((p) => <View key={p.id}><Image source={{ uri: p.uri }} style={{ width: "100%", height: 200, borderRadius: 18 }} /><T k="small">{short(p.day)}, {p.caption}</T></View>)}
           <Row><Field label="Note" value={note} onChange={setNote} placeholder="What you saw" /></Row>
           <Button ghost label="Add note" disabled={!note.trim()} onPress={() => { set({ notes: [...b.notes, { day: today, text: note.trim() }] }); setNote(""); }} />
-          {!done && <Button label="Record harvest and close this record" onPress={() => update((s) => harvest(s, b.id, today, note.trim()))} />}
         </Pro>
         <Card>{story(state, b).map((x, i) => <T key={i}><T k="head">{short(x.day)}  </T>{x.text}</T>)}</Card>
       </Section>
+      {!done && (
+        <Section title="Close this batch">
+          <Card>
+            <T k="small">Closing is free on every plan. The whole record stays, and the batch stops counting toward the free limit so you can start another.</T>
+            <Row><Field label="Note" value={closeNote} onChange={setCloseNote} placeholder="What came of it" /></Row>
+            <Pills>
+              <Pill label="Harvested" onPress={() => update((s) => closeBatch(s, b.id, "harvested", today, closeNote.trim()))} />
+              <Pill label="Lost" onPress={() => update((s) => closeBatch(s, b.id, "lost", today, closeNote.trim()))} />
+              <Pill label="Close without harvest" onPress={() => update((s) => closeBatch(s, b.id, "closed", today, closeNote.trim()))} />
+            </Pills>
+          </Card>
+        </Section>
+      )}
       <Button ghost label="Remove batch" onPress={() => { update((s) => ({ ...s, batches: s.batches.filter((x) => x.id !== b.id), trays: s.trays.map((t) => ({ ...t, cells: t.cells.map((v) => (v === b.id ? null : v)) })), systems: s.systems.map((x) => (x.batchId === b.id ? { ...x, batchId: null } : x)) })); router.replace("/grow"); }} />
     </Screen>
   );

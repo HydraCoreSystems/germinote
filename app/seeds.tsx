@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { CROPS, cropById } from "../src/core/crops";
 import { short } from "../src/core/date";
 import { germPercent, latestTest, packetFlags, performance } from "../src/core/garden";
-import { FREE_PACKETS, PRICE_LINE, gate } from "../src/core/plan";
+import { FREE_PACKETS, gate } from "../src/core/plan";
 import { uid, useStore } from "../src/state/Store";
 import { Plant, Seedling } from "../src/ui/art";
 import { Button, Card, Field, Pill, Pills, Pro, Row, Screen, Section, T } from "../src/ui/kit";
@@ -11,7 +11,7 @@ import { c } from "../src/ui/theme";
 import { useRouter } from "expo-router";
 
 export default function Seeds() {
-  const { state, update, pro, today } = useStore(), router = useRouter(), year = +today.slice(0, 4);
+  const { state, update, pro, today, line } = useStore(), router = useRouter(), year = +today.slice(0, 4);
   const [adding, setAdding] = useState(false), [open, setOpen] = useState<string | null>(null);
   const [f, setF] = useState({ cropId: "tomato", variety: "", house: "", year: String(year), qty: "25", storage: "Cool dry jar" });
   const [t, setT] = useState({ seeds: "10", sprouted: "" });
@@ -24,7 +24,7 @@ export default function Seeds() {
   return (
     <Screen back title="Seed library" sub={`${state.packets.length} packets${pro ? "" : ` of ${FREE_PACKETS} on the free plan`}.`}>
       {!adding && <Button label={can ? "Add a packet" : "More packets with Pro"} onPress={() => (can ? setAdding(true) : router.push("/paywall"))} />}
-      {!can && <T k="small">Your {FREE_PACKETS} packets stay as they are. Pro is {PRICE_LINE}.</T>}
+      {!can && <T k="small">Your {FREE_PACKETS} packets stay as they are. {line}.</T>}
       {adding && (
         <Card>
           <Pills>{CROPS.map((x) => <Pill key={x.id} label={x.name} on={x.id === f.cropId} onPress={() => setF({ ...f, cropId: x.id })} />)}</Pills>
@@ -54,7 +54,7 @@ export default function Seeds() {
         );
       })}
       <Section title="Performance by source and year">
-        <Pro feature="records">
+        <Pro feature="records" keep={<>{state.batches.filter((b) => b.germinated).map((b) => <T key={b.id} k="small">{cropById(b.cropId).name} {b.variety}: expected {cropById(b.cropId).germDays[0]} to {cropById(b.cropId).germDays[1]} days, took {Math.round((Date.parse(b.germinated!) - Date.parse(b.sown)) / 86400000)}.{b.notes[0] ? ` ${b.notes[0].text}` : ""}</T>)}</>}>
           <Card>{perf.length === 0 ? <T>Record germination on your batches and the results collect here.</T> : perf.map((g) => <Row key={`${g.house}${g.year}`} style={{ justifyContent: "space-between" }}><T>{g.house}, {g.year} ({g.seeds} seed)</T><T k="num" color={c.moss}>{g.percent}%</T></Row>)}</Card>
           {state.batches.filter((b) => b.germinated).map((b) => <T key={b.id} k="small">{cropById(b.cropId).name} {b.variety}: expected {cropById(b.cropId).germDays[0]} to {cropById(b.cropId).germDays[1]} days, took {Math.round((Date.parse(b.germinated!) - Date.parse(b.sown)) / 86400000)}.{b.notes[0] ? ` ${b.notes[0].text}` : ""}</T>)}
         </Pro>

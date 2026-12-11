@@ -1,13 +1,15 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { CHILL_CROPS } from "../src/core/crops";
-import { springRisk } from "../src/core/climate";
+import { freezeOdds } from "../src/core/climate";
 import { long, short, weekday } from "../src/core/date";
-import { alerts, chillTotal, confidence, coldKind, diseaseFlags, forecastMisses, nextCold, rainTotals, sharpen, soilEstimate, gddSince } from "../src/core/weather";
+import { alerts, chillTotal, confidence, coldKind, diseaseFlags, forecastMisses, nextCold, rainTotals, soilEstimate, gddSince } from "../src/core/weather";
 import { useStore } from "../src/state/Store";
 import { Button, Card, Field, Pill, Pills, Pro, Row, Screen, Section, Stat, T } from "../src/ui/kit";
 import { c } from "../src/ui/theme";
 import { useSeason } from "../src/ui/useSeason";
+
+const ageWords = (ms: number) => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? `${m} minutes ago` : m < 2880 ? `${Math.round(m / 60)} hours ago` : `${Math.round(m / 1440)} days ago`; };
 
 export default function WeatherPage() {
   const { state, update, weather, soil, weatherError, refresh, today, pro } = useStore(), s = useSeason();
@@ -19,9 +21,9 @@ export default function WeatherPage() {
   const estimate = soilEstimate(state.journal, weather);
   const season = gddSince(state.journal, `${today.slice(0, 4)}-01-01`, { gddBase: 50, gddCeil: 86 });
   const chill = chillTotal(state.journal, today);
-  const risk = s && today < s.spring.late ? sharpen(springRisk(s.spring, s.spring.average), weather, today, s.spring.average) : null;
+  const odds = s && today < s.spring.late ? freezeOdds(s.spring) : null;
   return (
-    <Screen back title="Weather" sub={weather ? `National Weather Service. Updated ${new Date(weather.fetched).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}.` : "National Weather Service."}>
+    <Screen back title="Weather" sub={weather ? `National Weather Service. Fetched ${new Date(weather.fetched).toLocaleDateString([], { month: "short", day: "numeric" })} at ${new Date(weather.fetched).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}, ${ageWords(Date.now() - weather.fetched)}.` : "National Weather Service."}>
       {!state.site && <T>Set your ZIP code on the Today screen to get a forecast.</T>}
       {weatherError && <Card tone="sun"><T>{weatherError}</T></Card>}
       <Button ghost label="Refresh forecast" onPress={() => void refresh(true)} />
@@ -34,9 +36,9 @@ export default function WeatherPage() {
       <Section title="Seven days">
         <Card>{weather?.days.map((d, i) => (
           <Row key={d.day} style={{ paddingVertical: 6, borderBottomWidth: 1, borderColor: c.line }}>
-            <View style={{ width: 92 }}><T k="head">{i === 0 ? "Today" : `${weekday(d.day)} ${short(d.day).split(" ")[1]}`}</T><T k="small">{confidence(i)}</T></View>
+            <View style={{ width: 92 }}><T k="head">{d.day === today ? "Today" : `${weekday(d.day)} ${short(d.day).split(" ")[1]}`}</T><T k="small">{confidence(i)}{d.hoursKnown != null && d.hoursKnown < 20 ? `, ${d.hoursKnown} hours of this day` : ""}</T></View>
             <View style={{ flex: 1 }}><T k="num" color={coldKind(d.low) ? c.berry : c.ink}>{d.low}°</T><T k="small">{coldKind(d.low) ?? "low"}, high {d.high}°</T></View>
-            <View style={{ width: 120 }}><T>{d.rain.toFixed(2)}" rain</T><T k="small">{d.windMph} mph. {d.sky}</T></View>
+            <View style={{ width: 120 }}><T>{d.rain.toFixed(2)}" rain</T><T k="small">Wind {d.windMph} mph{d.gustMph != null ? `, gusts to ${d.gustMph}` : ""}. {d.sky}</T></View>
           </Row>
         )) ?? <T>No forecast yet.</T>}</Card>
         <T k="small">Days five to seven are a rough outline. Do not move tender plants on them alone.</T>
@@ -48,7 +50,7 @@ export default function WeatherPage() {
 
       <Section title="Rain record">
         <Card>
-          <Row><Stat value={`${rain.h24}"`} label="24 hours" color={c.frost} /><Stat value={`${rain.d7}"`} label="7 days" color={c.frost} /><Stat value={`${rain.season}"`} label="this year" color={c.frost} /></Row>
+          <Row><Stat value={`${rain.h24}"`} label="today" color={c.frost} /><Stat value={`${rain.d7}"`} label="last 7 days" color={c.frost} /><Stat value={`${rain.season}"`} label="this year" color={c.frost} /></Row>
           <T k="small">From the nearest weather station, an estimate for your yard. {rain.days} days recorded this year. Your gauge reading replaces it.</T>
           <Row><Field label="My gauge today (inches)" value={gauge} onChange={setGauge} numeric /></Row>
           <Button ghost label="Save gauge reading" disabled={!gauge} onPress={() => { update((x) => ({ ...x, gauges: [...x.gauges.filter((g) => g.day !== today), { day: today, inches: parseFloat(gauge) || 0 }] })); setGauge(""); }} />
@@ -56,7 +58,7 @@ export default function WeatherPage() {
       </Section>
 
       <Section title="Soil temperature">
-        <Pro feature="soil">
+        <Pro feature="soil" keep={probed ? <Card><T k="big">{probed.f}°</T><T k="small">Your probe, {short(probed.day)}.</T></Card> : null}>
           <Card>
             {probed ? <><T k="big">{probed.f}°</T><T k="small">Your probe, {short(probed.day)}.</T></> : soil ? <><T k="big">{soil.f}°</T><T k="small">Measured 4 inches down at {soil.station}, a USDA soil climate station {soil.miles} miles away, {short(soil.day)}.</T></> : <><T k="big">{estimate != null ? `${estimate}°` : "None"}</T><T k="small">Estimate only, modeled from recent air temperatures. No soil station is close enough or none answered.</T></>}
             <Row><Field label="My probe reading F" value={probe} onChange={setProbe} numeric /></Row>
@@ -77,8 +79,11 @@ export default function WeatherPage() {
         <T k="small">Pest timing, a rough guide: many pests wake on heat. Start checking for aphids near 150, cabbage worms near 200 and squash bugs near 600.</T>
       </Section>
 
-      {risk && <Section title="This year, sharpened">
-        <Pro feature="sharpen"><Card><T k="big">{risk.percent}%</T><T>chance of a freeze after your average date, {s && long(s.spring.average)}.</T><T k="small">{risk.why}</T></Card></Pro>
+      {odds && <Section title="Spring freeze odds">
+        <Card>
+          {odds.map((o) => <Row key={o.chance} style={{ justifyContent: "space-between" }}><T>{long(o.day)}</T><T k="num" color={c.frost}>{o.chance} in 100</T></Row>)}
+          <T k="small">From NOAA 1991 to 2020 normals at 32 degrees: the chance that a freeze still comes after each date. These three dates are all the record gives. Nothing is estimated between or beyond them.</T>
+        </Card>
       </Section>}
 
       <Section title="Chill hours">
@@ -92,7 +97,7 @@ export default function WeatherPage() {
       </Section>
 
       <Section title="Weather journal">
-        <Pro feature="weatherJournal">
+        <Pro feature="weatherJournal" keep={<Card><T k="small">{forecastMisses(state.journal).length} nights when the forecast low missed by 5 degrees or more.</T>{state.journal.slice(-14).reverse().map((j) => <T key={j.day} k="small">{short(j.day)}: forecast {j.forecastLow ?? "none"}, actual {j.actualLow ?? "none"}. {j.note}</T>)}</Card>}>
           <Row><Field label="What you saw today" value={note} onChange={setNote} /></Row>
           <Button ghost label="Save observation" disabled={!note.trim()} onPress={() => { update((x) => { const j = x.journal.find((d) => d.day === today) ?? { day: today, forecastLow: null, actualLow: null, actualHigh: null, rain: null, chill: 0, note: "" }; return { ...x, journal: [...x.journal.filter((d) => d.day !== today), { ...j, note: note.trim() }].sort((a, b) => a.day.localeCompare(b.day)) }; }); setNote(""); }} />
           <Card>

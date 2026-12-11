@@ -33,16 +33,24 @@ export function stageFor(cropId: string, sown: Day, today: Day) {
 }
 
 export const DEFAULT_LINES: Line[] = [
-  { id: "three", name: "Three part, label strength", parts: [{ name: "Silica", mlPerGal: 2 }, { name: "Cal mag", mlPerGal: 3 }, { name: "Micro", mlPerGal: 7.5 }, { name: "Grow", mlPerGal: 7.5 }, { name: "Bloom", mlPerGal: 3.8 }, { name: "pH down", mlPerGal: 0.5 }] },
-  { id: "two", name: "Two part, A and B", parts: [{ name: "Part A", mlPerGal: 10 }, { name: "Part B", mlPerGal: 10 }, { name: "pH down", mlPerGal: 0.5 }] },
+  { id: "three", name: "Three part, starting rates", parts: [{ name: "Silica", mlPerGal: 2 }, { name: "Cal mag", mlPerGal: 3 }, { name: "Micro", mlPerGal: 7.5 }, { name: "Grow", mlPerGal: 7.5 }, { name: "Bloom", mlPerGal: 3.8 }] },
+  { id: "two", name: "Two part, starting rates", parts: [{ name: "Part A", mlPerGal: 10 }, { name: "Part B", mlPerGal: 10 }] },
 ];
 
 export const GAL_PER_L = 0.264172;
 export const toGal = (v: number, unit: "gal" | "L") => (unit === "L" ? v * GAL_PER_L : v);
 /** Mixing order is silica first, then cal mag, then the base parts, pH adjuster last. */
 export const order = (name: string) => (/silic/i.test(name) ? 0 : /cal/i.test(name) ? 1 : /ph/i.test(name) ? 9 : 5);
+export const MIX_LIMITS = { minGal: 0.1, maxGal: 500 };
+/** True for a reservoir size the calculator will work with. */
+export const goodSize = (gallons: number) => Number.isFinite(gallons) && gallons >= MIX_LIMITS.minGal && gallons <= MIX_LIMITS.maxGal;
+/**
+ * Nutrient parts only. A pH adjuster is never dosed by the gallon, because the water and the feed decide how much it takes.
+ * A saved line that still carries one is skipped here and the screen tells the grower to adjust by meter.
+ */
 export function mix(line: Line, gallons: number, strength = 1) {
-  return [...line.parts].sort((a, b2) => order(a.name) - order(b2.name)).map((p) => ({ name: p.name, ml: Math.round(p.mlPerGal * gallons * (order(p.name) === 9 ? 1 : strength) * 10) / 10 }));
+  if (!goodSize(gallons) || !Number.isFinite(strength) || strength <= 0 || strength > 1) return [];
+  return [...line.parts].filter((p) => order(p.name) !== 9 && p.mlPerGal > 0).sort((a, b2) => order(a.name) - order(b2.name)).map((p) => ({ name: p.name, ml: Math.round(p.mlPerGal * gallons * strength * 10) / 10 }));
 }
 export function overshoot(strength: number, labelEc: number, target: [number, number]) {
   const est = Math.round(strength * labelEc * 10) / 10;

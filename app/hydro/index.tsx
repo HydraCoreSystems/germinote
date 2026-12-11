@@ -5,7 +5,7 @@ import { BandChart } from "../../src/ui/Chart";
 import { newSystem } from "../../src/core/bridge";
 import { short } from "../../src/core/date";
 import { SYSTEMS, TARGETS, reservoir, stageFor, toGal } from "../../src/core/hydro";
-import { FREE_SYSTEMS, PRICE_LINE, gate } from "../../src/core/plan";
+import { FREE_SYSTEMS, gate } from "../../src/core/plan";
 import { SystemType } from "../../src/core/types";
 import { uid, useStore } from "../../src/state/Store";
 import { Reservoir } from "../../src/ui/art";
@@ -13,7 +13,7 @@ import { Button, Card, Field, Pill, Pills, Row, Screen, Stat, T } from "../../sr
 import { c } from "../../src/ui/theme";
 
 export default function Hydro() {
-  const { state, update, pro, today } = useStore(), router = useRouter();
+  const { state, update, pro, today, line } = useStore(), router = useRouter();
   const [adding, setAdding] = useState(false), { width } = useWindowDimensions();
   const [type, setType] = useState<SystemType>("dwc"), [size, setSize] = useState("5"), [crop, setCrop] = useState("lettuce");
   const can = gate(pro, state.systems.length, FREE_SYSTEMS), unit = state.settings.units;
@@ -40,7 +40,7 @@ export default function Hydro() {
         );
       })}
       {!adding && <Button label={can ? "Add a system" : "More systems with Pro"} onPress={() => (can ? setAdding(true) : router.push("/paywall"))} />}
-      {!can && <T k="small">Your system stays fully usable. More systems come with Pro, {PRICE_LINE}.</T>}
+      {!can && <T k="small">Your system stays fully usable. More systems come with Pro. {line}.</T>}
       {adding && (
         <Card>
           <T k="label">Type</T><Pills>{(Object.keys(SYSTEMS) as SystemType[]).map((k) => <Pill key={k} label={SYSTEMS[k].name} on={type === k} onPress={() => setType(k)} />)}</Pills>
