@@ -95,7 +95,8 @@ export function reminders(batches: Batch[], today: Day, rain: { inches48: number
 }
 
 export type HardenDay = { day: Day; n: number; hours: number; where: string; held: boolean; note: string };
-export type DayForecast = { day: Day; low: number; high: number; windMph: number; rain: number };
+/** windMph is the sustained wind; gustMph is the strongest gust. hoursKnown is how many hours of the local day the forecast covers. */
+export type DayForecast = { day: Day; low: number; high: number; windMph: number; gustMph?: number; hoursKnown?: number; rain: number };
 
 /** One row per day. A harsh forecast holds the plants at the previous step and adds a day. */
 export function hardeningSchedule(c: Crop, start: Day, forecast: DayForecast[]): HardenDay[] {

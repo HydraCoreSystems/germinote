@@ -22,14 +22,20 @@ export async function fetchWeather(site: Site): Promise<Weather> {
   const [hourly, grid, stations] = await Promise.all([json(point.forecastHourly), json(point.forecastGridData), json(point.observationStations)]);
   const hours = parseHourly(hourly);
   const id = stations.features?.[0]?.properties?.stationIdentifier;
+  const local = (iso: string) => toDay(new Date(iso));
   let obs: Weather["obs"] = [];
   if (id) {
     try {
-      const start = `${addDays(toDay(new Date()), -7)}T00:00:00Z`;
-      obs = parseObs(await json(`https://api.weather.gov/stations/${id}/observations?start=${start}&limit=500`), (iso) => toDay(new Date(iso)));
+      /* the service returns a page at a time, so follow its next link until the week is complete */
+      let url: string | null = `https://api.weather.gov/stations/${id}/observations?start=${addDays(toDay(new Date()), -7)}T00:00:00Z&limit=500`;
+      for (let page = 0; url && page < 6; page++) {
+        const body = await json(url);
+        obs = obs.concat(parseObs(body, local));
+        url = typeof body?.pagination?.next === "string" ? body.pagination.next : null;
+      }
     } catch { /* the forecast is still useful without the record */ }
   }
-  return { zip: site.zip, fetched: Date.now(), hours: hours.slice(0, 48), days: dailyFrom(hours, parseGrid(grid)), obs };
+  return { zip: site.zip, fetched: Date.now(), hours: hours.slice(0, 48), days: dailyFrom(hours, parseGrid(grid, local)), obs };
 }
 
 export type Soil = { f: number; station: string; miles: number; day: string; zip?: string };

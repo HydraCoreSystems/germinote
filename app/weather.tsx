@@ -36,9 +36,9 @@ export default function WeatherPage() {
       <Section title="Seven days">
         <Card>{weather?.days.map((d, i) => (
           <Row key={d.day} style={{ paddingVertical: 6, borderBottomWidth: 1, borderColor: c.line }}>
-            <View style={{ width: 92 }}><T k="head">{d.day === today ? "Today" : `${weekday(d.day)} ${short(d.day).split(" ")[1]}`}</T><T k="small">{confidence(i)}</T></View>
+            <View style={{ width: 92 }}><T k="head">{d.day === today ? "Today" : `${weekday(d.day)} ${short(d.day).split(" ")[1]}`}</T><T k="small">{confidence(i)}{d.hoursKnown != null && d.hoursKnown < 20 ? `, ${d.hoursKnown} hours of this day` : ""}</T></View>
             <View style={{ flex: 1 }}><T k="num" color={coldKind(d.low) ? c.berry : c.ink}>{d.low}°</T><T k="small">{coldKind(d.low) ?? "low"}, high {d.high}°</T></View>
-            <View style={{ width: 120 }}><T>{d.rain.toFixed(2)}" rain</T><T k="small">{d.windMph} mph. {d.sky}</T></View>
+            <View style={{ width: 120 }}><T>{d.rain.toFixed(2)}" rain</T><T k="small">Wind {d.windMph} mph{d.gustMph != null ? `, gusts to ${d.gustMph}` : ""}. {d.sky}</T></View>
           </Row>
         )) ?? <T>No forecast yet.</T>}</Card>
         <T k="small">Days five to seven are a rough outline. Do not move tender plants on them alone.</T>
@@ -50,7 +50,7 @@ export default function WeatherPage() {
 
       <Section title="Rain record">
         <Card>
-          <Row><Stat value={`${rain.h24}"`} label="24 hours" color={c.frost} /><Stat value={`${rain.d7}"`} label="7 days" color={c.frost} /><Stat value={`${rain.season}"`} label="this year" color={c.frost} /></Row>
+          <Row><Stat value={`${rain.h24}"`} label="today" color={c.frost} /><Stat value={`${rain.d7}"`} label="last 7 days" color={c.frost} /><Stat value={`${rain.season}"`} label="this year" color={c.frost} /></Row>
           <T k="small">From the nearest weather station, an estimate for your yard. {rain.days} days recorded this year. Your gauge reading replaces it.</T>
           <Row><Field label="My gauge today (inches)" value={gauge} onChange={setGauge} numeric /></Row>
           <Button ghost label="Save gauge reading" disabled={!gauge} onPress={() => { update((x) => ({ ...x, gauges: [...x.gauges.filter((g) => g.day !== today), { day: today, inches: parseFloat(gauge) || 0 }] })); setGauge(""); }} />

@@ -21,11 +21,28 @@ export function parseHourly(json: any): Hour[] {
   }));
 }
 
-/** Rain amounts from the gridpoint data, millimetres over a period, assigned to the day it starts. */
-export function parseGrid(json: any): { rain: Record<Day, number>; gust: Record<Day, number> } {
+/** Hours in an ISO 8601 duration such as PT6H, PT1H or P1DT6H. */
+export function durationHours(d: string): number {
+  const m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?)?$/.exec(d ?? "");
+  return m ? +(m[1] ?? 0) * 24 + +(m[2] ?? 0) : 1;
+}
+
+/**
+ * Rain and gusts from the gridpoint data. Each period starts at an exact instant and lasts some hours.
+ * Rain is spread evenly over those hours and each hour is put on its own local day, so a six hour
+ * period that crosses midnight is split between the two days. A missing amount stays missing.
+ */
+export function parseGrid(json: any, localDay: (iso: string) => Day = (iso) => iso.slice(0, 10)): { rain: Record<Day, number>; gust: Record<Day, number> } {
   const rain: Record<Day, number> = {}, gust: Record<Day, number> = {};
-  for (const v of json?.properties?.quantitativePrecipitation?.values ?? []) { const d = String(v.validTime).slice(0, 10); rain[d] = (rain[d] ?? 0) + (v.value ?? 0) / 25.4; }
-  for (const v of json?.properties?.windGust?.values ?? []) { const d = String(v.validTime).slice(0, 10); gust[d] = Math.max(gust[d] ?? 0, (v.value ?? 0) * 0.621371); }
+  const hoursOf = (v: any) => { const [start, dur] = String(v.validTime).split("/"); const n = Math.max(1, durationHours(dur)), t0 = new Date(start).getTime(); return Array.from({ length: n }, (_, i) => localDay(new Date(t0 + i * 3600000).toISOString())).map((day) => ({ day, n })); };
+  for (const v of json?.properties?.quantitativePrecipitation?.values ?? []) {
+    if (v.value == null) continue;
+    for (const { day, n } of hoursOf(v)) rain[day] = (rain[day] ?? 0) + v.value / n / 25.4;
+  }
+  for (const v of json?.properties?.windGust?.values ?? []) {
+    if (v.value == null) continue;
+    for (const { day } of hoursOf(v)) gust[day] = Math.max(gust[day] ?? 0, v.value * 0.621371);
+  }
   return { rain, gust };
 }
 
@@ -41,7 +58,8 @@ export function dailyFrom(hours: Hour[], grid: { rain: Record<Day, number>; gust
   for (const h of hours) byDay.set(h.day, [...(byDay.get(h.day) ?? []), h]);
   return [...byDay.entries()].slice(0, 7).map(([day, hs]) => ({
     day, low: Math.round(Math.min(...hs.map((h) => h.tempF))), high: Math.round(Math.max(...hs.map((h) => h.tempF))),
-    windMph: Math.round(Math.max(grid.gust[day] ?? 0, ...hs.map((h) => h.windMph))), rain: Math.round((grid.rain[day] ?? 0) * 100) / 100,
+    windMph: Math.round(Math.max(...hs.map((h) => h.windMph))), gustMph: grid.gust[day] == null ? undefined : Math.round(grid.gust[day]),
+    hoursKnown: hs.length, rain: Math.round((grid.rain[day] ?? 0) * 100) / 100,
     pop: Math.max(...hs.map((h) => h.pop)), sky: hs[Math.floor(hs.length / 2)].sky,
   }));
 }
@@ -52,15 +70,15 @@ export const confidence = (i: number) => (i <= 1 ? "Solid" : i <= 3 ? "Good" : "
 export const coldKind = (low: number): "hard freeze" | "freeze" | "frost" | null => (low <= 28 ? "hard freeze" : low <= 32 ? "freeze" : low <= 36 ? "frost" : null);
 
 export function observedDays(obs: Obs[]) {
-  const m = new Map<Day, { lo: number; hi: number; rain: number; chill: number; n: number }>();
+  const m = new Map<Day, { lo: number; hi: number; rain: number | null; rainN: number; chill: number; n: number }>();
   const seenHour = new Set<string>();
   for (const o of [...obs].sort((a, b) => a.time.localeCompare(b.time))) {
     const key = o.time.slice(0, 13);
     if (seenHour.has(key)) continue;
     seenHour.add(key);
-    const d = m.get(o.day) ?? { lo: Infinity, hi: -Infinity, rain: 0, chill: 0, n: 0 };
+    const d = m.get(o.day) ?? { lo: Infinity, hi: -Infinity, rain: null, rainN: 0, chill: 0, n: 0 };
     if (o.tempF != null) { d.lo = Math.min(d.lo, o.tempF); d.hi = Math.max(d.hi, o.tempF); d.n++; if (o.tempF >= 32 && o.tempF <= 45) d.chill++; }
-    d.rain += o.rainIn ?? 0;
+    if (o.rainIn != null) { d.rain = (d.rain ?? 0) + o.rainIn; d.rainN++; }
     m.set(o.day, d);
   }
   return m;
@@ -73,7 +91,7 @@ export function updateJournal(journal: JournalDay[], w: Weather, today: Day): Jo
   for (const [day, d] of observedDays(w.obs)) {
     if (day >= today || d.n < 18) continue;
     const j = map.get(day) ?? blank(day);
-    j.actualLow = Math.round(d.lo); j.actualHigh = Math.round(d.hi); j.rain = Math.round(d.rain * 100) / 100; j.chill = d.chill;
+    j.actualLow = Math.round(d.lo); j.actualHigh = Math.round(d.hi); j.rain = d.rain != null && d.rainN >= 18 ? Math.round(d.rain * 100) / 100 : null; j.chill = d.chill;
     map.set(day, j);
   }
   const tomorrow = w.days.find((d) => d.day === addDays(today, 1));
@@ -81,13 +99,14 @@ export function updateJournal(journal: JournalDay[], w: Weather, today: Day): Jo
   return [...map.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-1100);
 }
 
-/** Grower gauge readings outrank the station for the same day. */
+/** Grower gauge readings outrank the station for the same day. Windows are whole calendar days ending today, so one inch a day reads 1, 2 and 7. */
 export function rainTotals(journal: JournalDay[], gauges: RainGauge[], today: Day) {
   const byDay = new Map<Day, number>();
   for (const j of journal) if (j.rain != null) byDay.set(j.day, j.rain);
   for (const g of gauges) byDay.set(g.day, g.inches);
-  const since = (from: Day) => Math.round([...byDay].filter(([d]) => d >= from && d <= today).reduce((n, [, v]) => n + v, 0) * 100) / 100;
-  return { h24: since(addDays(today, -1)), h48: since(addDays(today, -2)), d7: since(addDays(today, -7)), season: since(`${today.slice(0, 4)}-01-01`), days: [...byDay.keys()].filter((d) => d >= `${today.slice(0, 4)}-01-01`).length };
+  const over = (days: number) => { const from = addDays(today, -(days - 1)); return Math.round([...byDay].filter(([d]) => d >= from && d <= today).reduce((n, [, v]) => n + v, 0) * 100) / 100; };
+  const year = `${today.slice(0, 4)}-01-01`;
+  return { h24: over(1), h48: over(2), d7: over(7), season: Math.round([...byDay].filter(([d]) => d >= year && d <= today).reduce((n, [, v]) => n + v, 0) * 100) / 100, days: [...byDay.keys()].filter((d) => d >= year && d <= today).length };
 }
 
 export const gddDay = (low: number, high: number, base: number, ceil: number) => {
@@ -141,10 +160,10 @@ export function alerts(batches: Batch[], w: Weather | null, today: Day): Alert[]
     }
     const hot = next.find((d) => d.high >= c.heatMax - b.sensitivity * 3);
     if (hot) found.push({ id: `heat-${b.id}`, batchId: b.id, level: "soon", protective: false, title: `Heat stress for your ${name}`, risk: `${name} ${place}. High of ${hot.high} on ${long(hot.day)}.`, action: "Water deeply early and rig afternoon shade.", by: `By the morning of ${short(hot.day)}` });
-    const windy = next.find((d) => d.windMph >= (b.stage === "hardening" ? 22 : 30) - b.sensitivity * 4);
-    if (windy) found.push({ id: `wind-${b.id}`, batchId: b.id, level: "soon", protective: false, title: `Wind ahead for your ${name}`, risk: `${name} ${place}. Gusts near ${windy.windMph} mph on ${long(windy.day)}.`, action: b.stage === "hardening" ? "Move them to a sheltered wall or keep them in." : "Stake, tie and secure row cover.", by: `Before ${short(windy.day)}` });
+    const windy = next.find((d) => (d.gustMph ?? d.windMph) >= (b.stage === "hardening" ? 22 : 30) - b.sensitivity * 4);
+    if (windy) found.push({ id: `wind-${b.id}`, batchId: b.id, level: "soon", protective: false, title: `Wind ahead for your ${name}`, risk: `${name} ${place}. Gusts near ${windy.gustMph ?? windy.windMph} mph on ${long(windy.day)}.`, action: b.stage === "hardening" ? "Move them to a sheltered wall or keep them in." : "Stake, tie and secure row cover.", by: `Before ${short(windy.day)}` });
     else {
-      const dry = next.find((d) => d.windMph >= 15 && d.rain === 0 && d.high >= 75);
+      const dry = next.find((d) => (d.gustMph ?? d.windMph) >= 15 && d.rain === 0 && d.high >= 75);
       if (dry && b.where === "container") found.push({ id: `dry-${b.id}`, batchId: b.id, level: "note", protective: false, title: `Drying wind for your ${name}`, risk: `${name} in containers will dry fast on ${long(dry.day)}.`, action: "Check pots at midday and water if light.", by: `On ${short(dry.day)}` });
     }
   }
