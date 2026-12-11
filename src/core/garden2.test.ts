@@ -40,3 +40,17 @@ describe("notice planner", () => {
     expect(new Set(out.map((n) => n.key)).size).toBe(out.length);
   });
 });
+
+import { DEFAULT_LINES, goodSize, mix } from "./hydro";
+describe("mix calculator", () => {
+  it("never doses pH adjuster by the gallon, even from an old saved line", () => {
+    const old = { id: "x", name: "old", parts: [{ name: "Part A", mlPerGal: 10 }, { name: "pH down", mlPerGal: 0.5 }] };
+    expect(mix(old, 5, 1).map((d) => d.name)).toEqual(["Part A"]);
+    for (const l of DEFAULT_LINES) expect(mix(l, 5, 1).some((d) => /ph/i.test(d.name))).toBe(false);
+  });
+  it("refuses empty, negative, huge and non numeric sizes", () => {
+    for (const g of [0, -3, NaN, Infinity, 100000]) { expect(goodSize(g)).toBe(false); expect(mix(DEFAULT_LINES[0], g, 1)).toEqual([]); }
+    expect(mix(DEFAULT_LINES[0], 5, 0)).toEqual([]);
+    expect(mix(DEFAULT_LINES[1], 5, 0.5)[0].ml).toBe(25);
+  });
+});

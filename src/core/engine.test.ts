@@ -87,7 +87,7 @@ describe("weather", () => {
 describe("hydro and the bridge", () => {
   it("mixes in order and matches published math", () => {
     expect(mix(DEFAULT_LINES[0], 5).map((p) => p.name)[0]).toBe("Silica");
-    expect(mix(DEFAULT_LINES[0], 5).at(-1)!.name).toBe("pH down");
+    expect(mix(DEFAULT_LINES[0], 5).at(-1)!.name).toBe("Bloom");
     expect(dli(250, 16)).toBe(14.4);
     expect(vpd(77, 60)).toBeGreaterThan(0.8);
     expect(stageFor("tomato", "2027-01-01", "2027-04-01").stage).toBe("Fruiting");
