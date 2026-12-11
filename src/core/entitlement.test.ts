@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ANNUAL_ID, MONTHLY_ID } from "./plan";
-import { EMPTY_GRACE, baseOffer, cachedPro, classify, parseCache, settle, toAcknowledge, trustFor } from "./entitlement";
+import { baseOffer, cachedPro, classify, parseCache, settle, toAcknowledge, trustFor } from "./entitlement";
 import { checkEntitlement } from "./entitlementFlow";
 
 const DAY = 86400000, NOW = 1_800_000_000_000;
@@ -34,15 +34,13 @@ describe("the saved purchase", () => {
     expect(r.pro).toBe(true);
     expect(r.next).toBe(owner);
   });
-  it("survives an empty answer until two days of empty answers have passed", () => {
-    const first = settle(owner, { kind: "empty" }, NOW);
-    expect(first.pro).toBe(true);
-    expect(first.next?.emptySince).toBe(NOW);
-    expect(settle(first.next, { kind: "empty" }, NOW + DAY).pro).toBe(true);
-    expect(settle(first.next, { kind: "empty" }, NOW + EMPTY_GRACE).pro).toBe(false);
+  it("an empty answer never erases a positive purchase, however many arrive; only the trust bound ends it", () => {
+    let c: typeof owner | null = owner;
+    for (let d = 0; d < 19; d++) { const r = settle(c, { kind: "empty" }, NOW + d * DAY); expect(r.pro).toBe(true); expect(r.next!.until).toBe(owner.until); c = r.next as typeof owner; }
+    expect(settle(c, { kind: "empty" }, NOW + 21 * DAY).pro).toBe(false);
   });
   it("a later active answer clears the empty count and renews", () => {
-    const first = settle(owner, { kind: "empty" }, NOW).next;
+    const first = settle({ ...owner, emptySince: NOW - DAY }, { kind: "empty" }, NOW).next;
     const back = settle(first, { kind: "active", until: NOW + 35 * DAY, product: MONTHLY_ID }, NOW + DAY);
     expect(back.pro).toBe(true);
     expect(back.next?.emptySince).toBeNull();
@@ -80,11 +78,11 @@ describe("the check against the store", () => {
     expect((await checkEntitlement(d)).pro).toBe(true);
     expect(d.writes).toHaveLength(0);
   });
-  it("an empty list keeps Pro for now and records when it started", async () => {
+  it("an empty list keeps Pro and keeps the purchase until its bound", async () => {
     const d = fake(async () => [], positive);
     const r = await checkEntitlement(d);
     expect(r).toEqual({ pro: true, answered: true });
-    expect(JSON.parse(d.saved!).emptySince).toBe(NOW);
+    expect(JSON.parse(d.saved!).until).toBe(JSON.parse(positive).until);
   });
   it("a first launch with a plain old number still shows Pro before any answer", async () => {
     const d = fake(async () => { throw new Error("offline"); }, String(NOW + 5 * DAY));

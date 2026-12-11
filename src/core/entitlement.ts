@@ -11,9 +11,6 @@ const DAY = 86400000;
  * Every successful check renews it, and a definite inactive answer ends it at once.
  */
 export const trustFor = (productId: string) => (productId === ANNUAL_ID ? 372 : 35) * DAY;
-/** The store answered with nothing at all. That is not proof of a lapse, so Pro stays this long before it ends. */
-export const EMPTY_GRACE = 2 * DAY;
-
 export type Cache = { until: number; product: string | null; checked: number; emptySince: number | null };
 /** What one question to the store came back with. `none` means no answer: the call failed or never returned. */
 export type Answer = { kind: "active"; until: number; product: string } | { kind: "inactive" } | { kind: "empty" } | { kind: "none" };
@@ -40,10 +37,10 @@ export function settle(prev: Cache | null, a: Answer, now: number): { next: Cach
   if (a.kind === "active") return { next: { until: a.until, product: a.product, checked: now, emptySince: null }, pro: true };
   if (a.kind === "inactive") return { next: { until: 0, product: null, checked: now, emptySince: null }, pro: false };
   if (a.kind === "none") return { next: prev, pro: positive };
+  /* An empty list is not proof of a lapse, so it never erases a purchase. The trust bound (`until`) alone ends a positive cache,
+     and only a definite inactive answer ends it sooner. */
   if (!positive) return { next: prev ? { ...prev, checked: now } : null, pro: false };
-  const since = prev!.emptySince ?? now;
-  if (now - since >= EMPTY_GRACE) return { next: { until: 0, product: null, checked: now, emptySince: null }, pro: false };
-  return { next: { ...prev!, checked: now, emptySince: since }, pro: true };
+  return { next: { ...prev!, checked: now }, pro: true };
 }
 
 /** Reads the saved cache. The plain number written by earlier versions still counts, so existing buyers keep Pro. */

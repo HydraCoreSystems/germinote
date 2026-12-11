@@ -14,7 +14,7 @@ on:
       version_code:
         description: "Android versionCode. Must be higher than any versionCode already uploaded to Play."
         required: true
-        default: "5"
+        default: "6"
         type: string
 
 permissions:
@@ -23,7 +23,7 @@ permissions:
 env:
   PACKAGE: com.gatheringmoss.germinote
   BUNDLETOOL_VERSION: "1.18.1"
-  VERSION_CODE: ${{ inputs.version_code || '5' }}
+  VERSION_CODE: ${{ inputs.version_code || '6' }}
 
 jobs:
   build:
@@ -184,7 +184,7 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: actions/download-artifact@v4
         with:
-          name: germinote-android-${{ inputs.version_code || '5' }}
+          name: germinote-android-${{ inputs.version_code || '6' }}
           path: bundle
       - name: Turn the built AAB into an installable APK
         run: |
@@ -222,7 +222,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: germinote-android-${{ inputs.version_code || '5' }}
+          name: germinote-android-${{ inputs.version_code || '6' }}
           path: out
       - uses: actions/download-artifact@v4
         with:

@@ -13,7 +13,7 @@ import { c, season } from "../src/ui/theme";
 const GAINS: [string, string][] = [
   ["Never short in May", "Unlimited packets, trays and batches, with garden math that says how many seed to start."],
   ["Harden off without guessing", "A day by day plan that moves when the forecast does."],
-  ["Alerts that name the plant", "Wind, heat, rain and disease warnings for what you actually planted."],
+  ["Alerts that name the plant", "Wind, heat and disease warnings for what you actually planted."],
   ["Know which seed to buy again", "Germination records by seed house and year."],
   ["More from the water", "Extra hydro systems, saved mixes, drift alerts and the tent diary."],
   ["A season you can keep", "Photo journal, season recap and a printable calendar."],

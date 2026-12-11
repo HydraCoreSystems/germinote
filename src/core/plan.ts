@@ -20,7 +20,7 @@ export const FEATURE_PITCH: Record<Feature, string> = {
   journal: "The journal keeps photos and notes, then writes your season recap and a calendar you can print.",
   microclimate: "Microclimate offsets move every date to match your own yard.",
   moon: "The moon view adds phases beside your dates.",
-  alerts: "The full alert engine watches wind, heat, rain and disease for what you actually planted.",
+  alerts: "The full alert engine watches wind, heat and disease for what you actually planted.",
   disease: "Disease pressure flags warn of blight and mildew weather with the moves that counter it.",
   soil: "Soil temperature tells you when the ground is truly ready.",
   chill: "Chill hours show whether your fruit trees have had enough winter.",
