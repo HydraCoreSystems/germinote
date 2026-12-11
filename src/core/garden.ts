@@ -68,7 +68,7 @@ export type Reminder = { batchId: string; kind: "germination" | "water" | "pot" 
 export function reminders(batches: Batch[], today: Day, rain: { inches48: number } = { inches48: 0 }): Reminder[] {
   const out: Reminder[] = [];
   for (const b of batches) {
-    if (b.stage === "harvested" || b.stage === "lost" || b.stage === "hydro") continue;
+    if (b.stage === "harvested" || b.stage === "lost" || b.stage === "closed" || b.stage === "hydro") continue;
     const c = cropById(b.cropId), name = `${c.name} ${b.variety}`.trim();
     if (b.stage === "sown") {
       const e = expectedGermination(c, b.sown);

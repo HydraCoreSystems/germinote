@@ -3,21 +3,21 @@ import React, { useState } from "react";
 import { CROPS, cropById } from "../src/core/crops";
 import { newBatch } from "../src/core/defaults";
 import { short } from "../src/core/date";
-import { FREE_BATCHES, FREE_TRAYS, PRICE_LINE, gate } from "../src/core/plan";
+import { FREE_BATCHES, FREE_TRAYS, canStartBatch, gate, isLive } from "../src/core/plan";
 import { uid, useStore } from "../src/state/Store";
 import { Plant, Seedling } from "../src/ui/art";
 import { Button, Card, DayStepper, Field, Pill, Pills, Row, Screen, Section, T } from "../src/ui/kit";
 import { c } from "../src/ui/theme";
 import { View } from "react-native";
 
-export const STAGE_LABEL = { sown: "Sown", germinated: "Seedlings", potted: "Potted up", hardening: "Hardening off", outside: "Outside", hydro: "In hydro", harvested: "Harvested", lost: "Lost" };
+export const STAGE_LABEL = { sown: "Sown", germinated: "Seedlings", potted: "Potted up", hardening: "Hardening off", outside: "Outside", hydro: "In hydro", harvested: "Harvested", lost: "Lost", closed: "Closed" };
 
 export default function Grow() {
-  const { state, update, pro, today } = useStore(), router = useRouter();
+  const { state, update, pro, today, line } = useStore(), router = useRouter();
   const [adding, setAdding] = useState(false);
   const [cropId, setCrop] = useState("tomato"), [variety, setVariety] = useState(""), [seeds, setSeeds] = useState("12"), [sown, setSown] = useState(today), [packetId, setPacket] = useState<string | null>(null);
-  const live = state.batches.filter((b) => b.stage !== "harvested" && b.stage !== "lost");
-  const canBatch = gate(pro, live.length, FREE_BATCHES), canTray = gate(pro, state.trays.length, FREE_TRAYS);
+  const live = state.batches.filter(isLive);
+  const canBatch = canStartBatch(pro, state.batches), canTray = gate(pro, state.trays.length, FREE_TRAYS);
   const packets = state.packets.filter((p) => p.cropId === cropId);
 
   const save = () => {
@@ -45,12 +45,12 @@ export default function Grow() {
           </Card>
         ))}
         <Pills><Pill label="New 18 cell" onPress={() => addTray(3, 6)} /><Pill label="New 32 cell" onPress={() => addTray(4, 8)} /><Pill label="New 72 cell" onPress={() => addTray(6, 12)} /></Pills>
-        {!canTray && <T k="small">The free plan holds {FREE_TRAYS} tray maps. Your trays stay. Pro is {PRICE_LINE}.</T>}
+        {!canTray && <T k="small">The free plan holds {FREE_TRAYS} tray maps. Your trays stay. {line}.</T>}
       </Section>
 
       <Section title="Batches">
         {!adding && <Button label={canBatch ? "Start a batch" : "More batches with Pro"} onPress={() => (canBatch ? (setSown(today), setAdding(true)) : router.push("/paywall"))} />}
-        {!canBatch && <T k="small">The free plan runs {FREE_BATCHES} batches at once. Everything saved stays. Pro is {PRICE_LINE}.</T>}
+        {!canBatch && <T k="small">The free plan runs {FREE_BATCHES} batches at once. To make room, open a batch and close it as harvested, lost or finished. Closing is free and keeps its whole record. {line}.</T>}
         {adding && (
           <Card>
             <T k="label">Crop</T>

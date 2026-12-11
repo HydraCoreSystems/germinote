@@ -3,7 +3,7 @@ import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { Feature, FEATURE_PITCH, PRICE_LINE } from "../core/plan";
+import { Feature, FEATURE_PITCH } from "../core/plan";
 import { addDays, long } from "../core/date";
 import { useStore } from "../state/Store";
 import { c, font } from "./theme";
@@ -137,18 +137,19 @@ export function Check({ text, on, onPress }: { text: string; on: boolean; onPres
 
 /** A gate always says what it does and what it costs. Saved work stays visible around it. */
 export function Locked({ feature }: { feature: Feature }) {
-  const router = useRouter();
+  const router = useRouter(), { line } = useStore();
   return (
     <Card tone="sun" onPress={() => router.push("/paywall")}>
       <T k="label" color="#6B4A05">Pro</T>
       <T>{FEATURE_PITCH[feature]}</T>
-      <T k="small" color="#6B4A05">{PRICE_LINE}. Tap to see Pro.</T>
+      <T k="small" color="#6B4A05">{line}. Tap to see Pro.</T>
     </Card>
   );
 }
-export function Pro({ feature, children }: { feature: Feature; children: React.ReactNode }) {
+/** `keep` is what the grower already saved. It stays on screen without Pro; only new Pro work sits behind the gate. */
+export function Pro({ feature, children, keep }: { feature: Feature; children: React.ReactNode; keep?: React.ReactNode }) {
   const { pro } = useStore();
-  return pro ? <>{children}</> : <Locked feature={feature} />;
+  return pro ? <>{children}</> : <>{keep}<Locked feature={feature} /></>;
 }
 
 const s = StyleSheet.create({

@@ -41,7 +41,7 @@ export async function reschedule(state: State, weather: Weather | null, pro: boo
   const year = +today.slice(0, 4);
   let spring = null, fall = null;
   if (state.site) {
-    const off = pro ? state.offsets : [];
+    const off = state.offsets;
     let y = year;
     if (today > frostRange(state.site, y, "fall", "freeze", off)!.late) y += 1;
     spring = frostRange(state.site, y, "spring", "freeze", off); fall = frostRange(state.site, y, "fall", "freeze", off);

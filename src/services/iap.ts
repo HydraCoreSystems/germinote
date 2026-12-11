@@ -1,7 +1,9 @@
 /** The only file that touches the store. An entitlement exists only because the store said so. */
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState, Platform } from "react-native";
-import { ActiveSub, SKUS, baseOffer, entitledUntil, toAcknowledge } from "../core/entitlement";
+import { ActiveSub, SKUS, baseOffer, cachedPro, toAcknowledge } from "../core/entitlement";
+import { checkEntitlement } from "../core/entitlementFlow";
+import { Plans } from "../core/pricing";
 
 const KEY = "germinote.entitlement.v1";
 type Iap = typeof import("expo-iap");
@@ -10,23 +12,29 @@ const iap = (): Iap => require("expo-iap") as Iap;
 const onPlay = Platform.OS === "android";
 export const storeName = onPlay ? "Google Play" : "the App Store";
 
-export type Plans = Record<string, string>;
+export type { Plans };
 
-async function ask(): Promise<boolean> {
-  if (onPlay) {
-    try {
-      for (const purchase of toAcknowledge(await iap().getAvailablePurchases())) await iap().finishTransaction({ purchase, isConsumable: false });
-    } catch { /* tried again next check */ }
-  }
-  const until = entitledUntil((await iap().getActiveSubscriptions([...SKUS])) as unknown as ActiveSub[], Date.now());
-  await AsyncStorage.setItem(KEY, String(until));
-  return until > 0;
+async function ask(): Promise<{ pro: boolean; answered: boolean }> {
+  return checkEntitlement({
+    read: () => AsyncStorage.getItem(KEY),
+    write: (t) => AsyncStorage.setItem(KEY, t),
+    now: () => Date.now(),
+    listActive: async () => {
+      if (onPlay) {
+        try {
+          for (const purchase of toAcknowledge(await iap().getAvailablePurchases())) await iap().finishTransaction({ purchase, isConsumable: false });
+        } catch { /* tried again next check */ }
+      }
+      return (await iap().getActiveSubscriptions([...SKUS])) as unknown as ActiveSub[];
+    },
+  });
 }
 
+/** Tells the app whether Pro is on. Called with a saved positive answer first, then after each check with the store. */
 export function startIap(onChange: (pro: boolean) => void): () => void {
   let live = true;
-  AsyncStorage.getItem(KEY).then((v) => live && Number(v) > Date.now() && onChange(true)).catch(() => undefined);
-  const sync = () => ask().then((p) => live && onChange(p)).catch(() => undefined);
+  AsyncStorage.getItem(KEY).then((v) => live && cachedPro(v, Date.now()) && onChange(true)).catch(() => undefined);
+  const sync = () => ask().then((r) => live && onChange(r.pro)).catch(() => undefined);
   const updated = iap().purchaseUpdatedListener((purchase) => { iap().finishTransaction({ purchase, isConsumable: false }).catch(() => undefined).then(sync); });
   const failed = iap().purchaseErrorListener(() => undefined);
   const awake = AppState.addEventListener("change", (s) => { if (s === "active") sync(); });
@@ -57,5 +65,10 @@ export async function buy(sku: string): Promise<void> {
   await iap().requestPurchase({ request: { google: { skus: [sku], subscriptionOffers: [{ sku, offerToken: offer.token }] } }, type: "subs" });
 }
 
-export async function restore(): Promise<boolean> { await iap().restorePurchases(); return ask(); }
+export type Restored = "found" | "none" | "unreachable";
+export async function restore(): Promise<Restored> {
+  try { await iap().restorePurchases(); } catch { /* the check below says whether the store answered */ }
+  const r = await ask();
+  return r.pro ? "found" : r.answered ? "none" : "unreachable";
+}
 export async function manage(): Promise<void> { await iap().deepLinkToSubscriptions(onPlay ? { packageNameAndroid: "com.gatheringmoss.germinote" } : {}); }

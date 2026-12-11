@@ -28,7 +28,7 @@ export default function Calendar() {
   const bar = (w: Window | null, color: string, top: number) => w && <View style={{ position: "absolute", left: pos(w.from), width: `${Math.max(3, (diffDays(w.from, w.to) / span) * 100)}%`, top, height: 7, borderRadius: 4, backgroundColor: color }} />;
   const row = (crop: Crop) => {
     const p = sowPlan(crop, s.spring, s.fall);
-    const sx = pro ? state.successions.filter((x) => x.cropId === crop.id).flatMap(successionDates) : [];
+    const sx = state.successions.filter((x) => x.cropId === crop.id).flatMap(successionDates);
     return (
       <Pressable key={crop.id} accessibilityRole="button" onPress={() => router.push(`/crop/${crop.id}`)} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 5, borderBottomWidth: 1, borderColor: c.line }}>
         <Plant crop={crop} size={34} />

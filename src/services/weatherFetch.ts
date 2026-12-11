@@ -29,10 +29,10 @@ export async function fetchWeather(site: Site): Promise<Weather> {
       obs = parseObs(await json(`https://api.weather.gov/stations/${id}/observations?start=${start}&limit=500`), (iso) => toDay(new Date(iso)));
     } catch { /* the forecast is still useful without the record */ }
   }
-  return { fetched: Date.now(), hours: hours.slice(0, 48), days: dailyFrom(hours, parseGrid(grid)), obs };
+  return { zip: site.zip, fetched: Date.now(), hours: hours.slice(0, 48), days: dailyFrom(hours, parseGrid(grid)), obs };
 }
 
-export type Soil = { f: number; station: string; miles: number; day: string };
+export type Soil = { f: number; station: string; miles: number; day: string; zip?: string };
 export async function fetchSoil(site: Site): Promise<Soil | null> {
   const n = nearest(soilStations as unknown as SoilRow[], site.lat, site.lon);
   if (!n || n.miles > 60) return null;
@@ -40,5 +40,5 @@ export async function fetchSoil(site: Site): Promise<Soil | null> {
   const data = await json(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=${n.row[0]}&elements=STO:-4&duration=DAILY&beginDate=${addDays(today, -5)}&endDate=${today}`);
   const values: { date: string; value: number | null }[] = data?.[0]?.data?.[0]?.values ?? [];
   const last = values.filter((v) => v.value != null).pop();
-  return last ? { f: Math.round(last.value!), station: n.row[1], miles: Math.round(n.miles), day: last.date.slice(0, 10) } : null;
+  return last ? { f: Math.round(last.value!), station: n.row[1], miles: Math.round(n.miles), day: last.date.slice(0, 10), zip: site.zip } : null;
 }

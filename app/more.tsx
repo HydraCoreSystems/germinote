@@ -13,7 +13,7 @@ import { ZipSetup } from "../src/ui/Setup";
 import { c } from "../src/ui/theme";
 
 export default function More() {
-  const { state, update, today, pro } = useStore(), router = useRouter();
+  const { state, update, today, pro, line } = useStore(), router = useRouter();
   const [open, setOpen] = useState("");
   const [cropId, setCrop] = useState("tomato"), [plants, setPlants] = useState("12"), [percent, setPercent] = useState(""), [wide, setWide] = useState("4"), [long_, setLong] = useState("8");
   const [cells, setCells] = useState(72), [pot, setPot] = useState("4"), [first, setFirst] = useState(today), [every, setEvery] = useState("14"), [times, setTimes] = useState("4");
@@ -46,7 +46,7 @@ export default function More() {
       </Card></Pro>}
 
       {head("succession", "Succession sowing", "Spread the harvest. Dates join your season calendar.")}
-      {open === "succession" && <Pro feature="succession"><Card>
+      {open === "succession" && <Pro feature="succession" keep={<Card>{state.successions.map((x) => <Row key={x.id} style={{ justifyContent: "space-between" }}><T style={{ flex: 1 }}>{cropById(x.cropId).name}: {successionDates(x).map(short).join(", ")}</T><Pill label="Remove" onPress={() => update((s) => ({ ...s, successions: s.successions.filter((y) => y.id !== x.id) }))} /></Row>)}</Card>}><Card>
         {cropPicker}
         <DayStepper label="First sowing" day={first} onChange={setFirst} />
         <Row><Field label="Days between" value={every} onChange={setEvery} numeric /><Field label="Sowings" value={times} onChange={setTimes} numeric /></Row>
@@ -58,7 +58,7 @@ export default function More() {
       {open === "recap" && <Pro feature="journal"><Button label="Make my season recap (PDF)" onPress={() => void sharePdf(recapHtml(state, today))} /></Pro>}
 
       {head("micro", "My microclimate", "Move every date to match your yard, and keep the reason.")}
-      {open === "micro" && <Pro feature="microclimate"><Card>
+      {open === "micro" && <Pro feature="microclimate" keep={<Card>{state.offsets.map((o) => <Row key={o.id} style={{ justifyContent: "space-between" }}><T style={{ flex: 1 }}>{o.label}: {Math.abs(o.days)} days {o.days >= 0 ? "colder" : "warmer"}. {o.reason}</T><Pill label="Remove" onPress={() => update((s) => ({ ...s, offsets: s.offsets.filter((y) => y.id !== o.id) }))} /></Row>)}</Card>}><Card>
         {state.offsets.map((o) => <Row key={o.id} style={{ justifyContent: "space-between" }}><T style={{ flex: 1 }}>{o.label}: {Math.abs(o.days)} days {o.days >= 0 ? "colder" : "warmer"}. {o.reason}</T><Pill label="Remove" onPress={() => update((s) => ({ ...s, offsets: s.offsets.filter((y) => y.id !== o.id) }))} /></Row>)}
         <Field label="Spot" value={off.label} onChange={(label) => setOff({ ...off, label })} placeholder="Low back corner" />
         <Field label="Why" value={off.reason} onChange={(reason) => setOff({ ...off, reason })} placeholder="Frost settles there" />
@@ -71,7 +71,7 @@ export default function More() {
         {state.site && <T k="small">Freeze dates from NOAA 1991 to 2020 normals, station {state.site.station}, {state.site.stationMiles} miles away. Zone from the 2023 USDA Plant Hardiness Zone Map.</T>}
         <Card>
           <Check text="Reminders and frost alerts on this phone" on={state.settings.notify} onPress={async () => { const next = !state.settings.notify && (await allowNotifications()) === "granted"; update((s) => ({ ...s, settings: { ...s.settings, notify: next } })); }} />
-          <Check text={pro ? "Show moon phases (traditional, never overrides freeze dates)" : "Moon phase view is in Pro, $4.99 a month or $29.99 a year"} on={pro && state.settings.moon} onPress={() => (pro ? update((s) => ({ ...s, settings: { ...s.settings, moon: !s.settings.moon } })) : router.push("/paywall"))} />
+          <Check text={pro ? "Show moon phases (traditional, never overrides freeze dates)" : `Moon phase view is in Pro. ${line}`} on={pro && state.settings.moon} onPress={() => (pro ? update((s) => ({ ...s, settings: { ...s.settings, moon: !s.settings.moon } })) : router.push("/paywall"))} />
           <Check text="Measure reservoirs in liters" on={state.settings.units === "L"} onPress={() => update((s) => ({ ...s, settings: { ...s.settings, units: s.settings.units === "L" ? "gal" : "L" } }))} />
         </Card>
         <Button ghost label={pro ? "Your plan: Pro" : "Your plan: Free. See Pro"} onPress={() => router.push("/paywall")} />

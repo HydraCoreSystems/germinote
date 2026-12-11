@@ -7,8 +7,6 @@ export const FREE_SYSTEMS = 1;
 
 export const MONTHLY_ID = "com.gatheringmoss.germinote.monthly";
 export const ANNUAL_ID = "com.gatheringmoss.germinote.annual";
-export const LIST_PRICE = { [MONTHLY_ID]: "$4.99", [ANNUAL_ID]: "$29.99" } as const;
-export const PRICE_LINE = "$4.99 a month or $29.99 a year";
 
 export type Feature = "records" | "hardening" | "succession" | "math" | "companions" | "journal" | "microclimate" | "moon"
   | "alerts" | "disease" | "soil" | "chill" | "sharpen" | "weatherJournal" | "mixing" | "drift" | "topups" | "dli" | "tent" | "findings" | "history";
@@ -38,3 +36,9 @@ export const FEATURE_PITCH: Record<Feature, string> = {
 };
 
 export const gate = (pro: boolean, count: number, limit: number) => pro || count < limit;
+
+/** A batch is live until it is closed. Closing never deletes anything. */
+export const isLive = (b: { stage: string }) => b.stage !== "harvested" && b.stage !== "lost" && b.stage !== "closed";
+export const liveCount = (batches: { stage: string }[]) => batches.filter(isLive).length;
+/** True when a free grower may start another batch. Closing a batch frees the room. */
+export const canStartBatch = (pro: boolean, batches: { stage: string }[]) => gate(pro, liveCount(batches), FREE_BATCHES);

@@ -14,7 +14,7 @@ export default function TrayMap() {
   const tray = state.trays.find((t) => t.id === id);
   const [brush, setBrush] = useState<string | null>(null);
   if (!tray) return <Screen back title="Tray not found"><T>It may have been removed.</T></Screen>;
-  const live = state.batches.filter((b) => !["harvested", "lost", "hydro", "outside"].includes(b.stage));
+  const live = state.batches.filter((b) => !["harvested", "lost", "closed", "hydro", "outside"].includes(b.stage));
   // Show long trays standing up, so each cell stays big enough to tap.
   const cols = Math.min(tray.rows, tray.cols) <= 4 ? Math.min(tray.rows, tray.cols) : 6;
   const cell = Math.floor((Math.min(width, 560) - 36 - 24 - (cols - 1) * 6) / cols);

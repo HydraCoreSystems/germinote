@@ -6,7 +6,7 @@ import { Batch, JournalDay, RainGauge } from "./types";
 
 export type Hour = { time: string; day: Day; tempF: number; rh: number | null; dewF: number | null; windMph: number; pop: number; sky: string };
 export type Obs = { time: string; day: Day; tempF: number | null; rh: number | null; rainIn: number | null };
-export type Weather = { fetched: number; hours: Hour[]; days: (DayForecast & { pop: number; sky: string })[]; obs: Obs[] };
+export type Weather = { zip?: string; fetched: number; hours: Hour[]; days: (DayForecast & { pop: number; sky: string })[]; obs: Obs[] };
 
 const f = (c: number | null | undefined) => (c == null ? null : (c * 9) / 5 + 32);
 const mph = (s: string) => Math.max(0, ...(s.match(/\d+/g) ?? ["0"]).map(Number));
@@ -126,7 +126,7 @@ export type Alert = { id: string; level: "urgent" | "soon" | "note"; protective:
 /** Every alert names what is at risk, what to do, and by when. No planting at risk means no alert. */
 export function alerts(batches: Batch[], w: Weather | null, today: Day): Alert[] {
   if (!w) return [];
-  const live = batches.filter((b) => !["harvested", "lost", "hydro"].includes(b.stage));
+  const live = batches.filter((b) => !["harvested", "lost", "closed", "hydro"].includes(b.stage));
   const out = live.filter((b) => b.stage === "outside" || b.stage === "hardening");
   const found: Alert[] = [];
   const next = w.days.filter((d) => d.day >= today).slice(0, 4);

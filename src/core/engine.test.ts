@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CROPS, cropById } from "./crops";
 import { buildSite, frostRange, springRisk, StationRow } from "./climate";
@@ -5,7 +6,8 @@ import { sowPlan, upcoming } from "./sow";
 import { germPercent, hardeningSchedule, reminders, seedsToStart, supplies } from "./garden";
 import { alerts, coldKind, gddDay, rainTotals, updateJournal, Weather } from "./weather";
 import { dli, drift, mix, stageFor, vpd, DEFAULT_LINES } from "./hydro";
-import { emptyState, newBatch, readState } from "./defaults";
+import { emptyState, newBatch } from "./defaults";
+import { loadState } from "./safe";
 import { graduate, harvest, newSystem, story } from "./bridge";
 import { FREE_BATCHES, FREE_PACKETS, FREE_TRAYS, MONTHLY_ID, ANNUAL_ID, gate } from "./plan";
 import stations from "../../assets/data/stations.json";
@@ -104,7 +106,9 @@ describe("hydro and the bridge", () => {
   it("keeps the confirmed gates and products, and never drops saved data", () => {
     expect([FREE_PACKETS, FREE_TRAYS, MONTHLY_ID, ANNUAL_ID]).toEqual([50, 3, "com.gatheringmoss.germinote.monthly", "com.gatheringmoss.germinote.annual"]);
     expect(gate(false, 50, 50)).toBe(false);
-    expect(readState(JSON.stringify({ packets: [1, 2] })).packets).toHaveLength(2);
+    const r = loadState(JSON.stringify({ packets: [{ id: "a", cropId: "tomato", qty: 5 }, 7] }));
+    expect(r.state.packets).toHaveLength(1);
+    expect(r.quarantine).not.toBeNull();
   });
 });
 
@@ -147,5 +151,48 @@ describe("the unruled batch limit", () => {
     expect(gate(false, FREE_BATCHES - 1, FREE_BATCHES)).toBe(true);
     expect(gate(false, FREE_BATCHES, FREE_BATCHES)).toBe(false);
     expect(gate(true, 999, FREE_BATCHES)).toBe(true);
+  });
+});
+
+import { canStartBatch, isLive, liveCount } from "./plan";
+import { closeBatch } from "./bridge";
+describe("closing batches for free and the unruled limit", () => {
+  const sixLive = () => { const s = emptyState(); s.batches = Array.from({ length: FREE_BATCHES }, (_, i) => newBatch(`b${i}`, "tomato", `V${i}`, null, "2027-03-01", 6)); return s; };
+  it("a free grower at the limit cannot start another, and Pro can", () => {
+    const s = sixLive();
+    expect(liveCount(s.batches)).toBe(FREE_BATCHES);
+    expect(canStartBatch(false, s.batches)).toBe(false);
+    expect(canStartBatch(true, s.batches)).toBe(true);
+  });
+  it.each(["harvested", "lost", "closed"] as const)("closing as %s is free, frees a place and deletes no history", (outcome) => {
+    let s = sixLive();
+    s.batches[0].photos = [{ id: "ph", uri: "file:///a.jpg", day: "2027-03-02", caption: "Sown" }];
+    s.batches[0].notes = [{ day: "2027-03-03", text: "Came up fast" }];
+    s = closeBatch(s, "b0", outcome, "2027-04-01", "done");
+    expect(s.batches).toHaveLength(FREE_BATCHES);
+    expect(s.batches[0].stage).toBe(outcome);
+    expect(s.batches[0].photos).toHaveLength(1);
+    expect(s.batches[0].notes).toHaveLength(1);
+    expect(isLive(s.batches[0])).toBe(false);
+    expect(canStartBatch(false, s.batches)).toBe(true);
+    s.batches = [newBatch("seventh", "basil", "", null, "2027-04-02", 4), ...s.batches];
+    expect(liveCount(s.batches)).toBe(FREE_BATCHES);
+    expect(canStartBatch(false, s.batches)).toBe(false);
+  });
+  it("closing clears the batch from trays and hydro systems but keeps the batch", () => {
+    let s = sixLive();
+    s.trays = [{ id: "t", name: "Tray 1", rows: 1, cols: 2, cells: ["b0", "b1"] }];
+    s.systems = [{ ...newSystem("s", "dwc", 5, "lettuce", "2027-03-01"), batchId: "b0" }];
+    s = closeBatch(s, "b0", "lost", "2027-04-01", "");
+    expect(s.trays[0].cells).toEqual([null, "b1"]);
+    expect(s.systems[0].batchId).toBeNull();
+    expect(s.batches.some((b) => b.id === "b0")).toBe(true);
+  });
+  it("keeps the limit as one constant that the report can name as not ruled", () => {
+    const src = readFileSync("src/core/plan.ts", "utf8");
+    expect(src.match(/FREE_BATCHES\s*=/g)).toHaveLength(1);
+    expect(src).toMatch(/NOT RULED BY PHIL/);
+    const uses = ["app/grow.tsx", "app/batch/[id].tsx", "app/seeds.tsx", "app/more.tsx"].filter((f) => /FREE_BATCHES|canStartBatch/.test(readFileSync(f, "utf8")));
+    expect(uses).toEqual(["app/grow.tsx"]);
   });
 });
