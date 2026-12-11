@@ -16,7 +16,7 @@ import { c, season } from "../src/ui/theme";
 import { useSeason } from "../src/ui/useSeason";
 
 export default function Home() {
-  const { state, weather, weatherError, today, update, pro, perm, checkPerm, recovery, dismissRecovery } = useStore();
+  const { state, weather, weatherError, today, update, pro, perm, checkPerm, recovery, copyKept, siteStop, dismissRecovery } = useStore();
   const router = useRouter(), inset = useSafeAreaInsets(), { width } = useWindowDimensions(), s = useSeason();
   const look = season(today);
   const w = Math.min(width, 560);
@@ -31,7 +31,8 @@ export default function Home() {
       </View>
     </View>
   );
-  if (!s) return <Screen header={header}>{recovery && <Card tone="sun" onPress={dismissRecovery}><T k="head">Some saved data could not be read</T><T>{recovery.join(", ")} could not be read. An untouched copy of everything was set aside on this phone, and the rest of your garden loaded normally. Tap to dismiss.</T></Card>}
+  if (!s) return <Screen header={header}>{recovery && <Card tone="sun" onPress={dismissRecovery}><T k="head">Some saved data could not be read</T><T>{recovery.join(", ")} could not be read. {copyKept ? "An untouched copy of everything was set aside on this phone, and the rest of your garden loaded normally." : "A copy could not be saved, so nothing was changed or overwritten on this phone. The rest of your garden loaded for viewing only."} Tap to dismiss.</T></Card>}
+{siteStop && <Card tone="sun"><T k="head">Your saved place needs a new ZIP code</T><T>{siteStop}</T></Card>}
 <ZipSetup /><T k="quote">What to sow, when to sow it, how it is doing, and what comes next.</T></Screen>;
 
   const target = s.spring.average >= today ? { day: s.spring.average, label: "until the usual last spring freeze", late: `Half of years still freeze after this date, and 1 in 10 years it comes after ${short(s.spring.late)}` } : { day: s.fall.average, label: "until the usual first fall freeze", late: `Half of years freeze before this date, and 1 in 10 years it comes before ${short(s.fall.early)}` };
@@ -48,7 +49,7 @@ export default function Home() {
 
   return (
     <Screen header={header}>
-      {recovery && <Card tone="sun" onPress={dismissRecovery}><T k="head">Some saved data could not be read</T><T>{recovery.join(", ")} could not be read. An untouched copy of everything was set aside on this phone, and the rest of your garden loaded normally. Tap to dismiss.</T></Card>}
+      {recovery && <Card tone="sun" onPress={dismissRecovery}><T k="head">Some saved data could not be read</T><T>{recovery.join(", ")} could not be read. {copyKept ? "An untouched copy of everything was set aside on this phone, and the rest of your garden loaded normally." : "A copy could not be saved, so nothing was changed or overwritten on this phone. The rest of your garden loaded for viewing only."} Tap to dismiss.</T></Card>}
       <Card style={{ marginTop: -34 }}>
         <Row gap={14}>
           <T k="big" color={c.moss} style={{ fontSize: 58, lineHeight: 62 }}>{days}</T>

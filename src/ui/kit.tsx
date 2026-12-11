@@ -41,9 +41,10 @@ const TABS: [string, string, string][] = [
 ];
 
 export function Screen({ title, sub, back, children, header, tabs = !back }: { title?: string; sub?: string; back?: boolean; children: React.ReactNode; header?: React.ReactNode; tabs?: boolean }) {
-  const inset = useSafeAreaInsets(), router = useRouter(), path = usePathname();
+  const inset = useSafeAreaInsets(), router = useRouter(), path = usePathname(), { saveError } = useStore();
   return (
     <View style={{ flex: 1, backgroundColor: c.paper }}>
+      {saveError ? <View style={{ backgroundColor: c.berry, paddingTop: inset.top + 8, paddingBottom: 8, paddingHorizontal: 18 }} accessibilityRole="alert"><T color="#fff">{saveError}</T></View> : null}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 28 + (tabs ? 0 : inset.bottom) }}>
         {header}
         <View style={{ paddingHorizontal: 18, paddingTop: header ? 14 : inset.top + 12, gap: 12 }}>

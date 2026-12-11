@@ -124,11 +124,12 @@ export function hardeningSchedule(c: Crop, start: Day, forecast: DayForecast[]):
     if (hours === 24) note = "First night out. Check the low at bedtime.";
     if (f) {
       const overnight = hours === 24 && f.low < floor;
-      const harsh = f.windMph >= 25 || f.high < floor || overnight || f.rain >= 1;
+      const hot = f.high >= c.heatMax;
+      const harsh = f.windMph >= 25 || f.high < floor || overnight || f.rain >= 1 || hot;
       /* a harsh day always holds the plants in; there is no cap that could push them out into it */
       if (harsh) {
         held = true;
-        note = f.windMph >= 25 ? `Wind near ${Math.round(f.windMph)} mph. Keep them sheltered today.` : overnight ? `Low of ${Math.round(f.low)} is too cold to leave them out. Bring them in tonight.` : f.rain >= 1 ? `Heavy rain forecast. Keep them under cover.` : `High of only ${Math.round(f.high)}. Hold today.`;
+        note = f.windMph >= 25 ? `Wind near ${Math.round(f.windMph)} mph. Keep them sheltered today.` : overnight ? `Low of ${Math.round(f.low)} is too cold to leave them out. Bring them in tonight.` : hot ? `High of ${Math.round(f.high)} is too hot to start sun hours. Keep them in shade or indoors.` : f.rain >= 1 ? `Heavy rain forecast. Keep them under cover.` : `High of only ${Math.round(f.high)}. Hold today.`;
       }
     }
     const unchecked = !f && !held;

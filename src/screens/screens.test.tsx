@@ -90,3 +90,21 @@ describe("batch screen without Pro", () => {
     expect(h).toContain("Came up fast");
   });
 });
+
+describe("after Pro ends", () => {
+  it("hydro: the saved mix log stays readable and the new Pro work is gated", async () => {
+    const s = emptyState();
+    const sys = { id: "s1", name: "Tent", type: Object.keys((await import("../core/hydro")).SYSTEMS)[0], gallons: 5, lastChange: "2027-03-01", changeEvery: 14, cropId: "tomato", lineId: s.lines[0].id, readings: [], findings: [], tent: [], mixes: [{ id: "m1", day: "2027-03-02", gallons: 5, text: "Part A 50, Part B 50" }] };
+    store = ctx(s, { pro: false });
+    const { MixCalc } = await import("../ui/MixCalc");
+    const h = renderToStaticMarkup(React.createElement(MixCalc, { system: sys as never }));
+    expect(h).toContain("Saved mixes");
+    expect(h).toContain("Part A 50, Part B 50");
+    expect(h).not.toContain("Log this mix");
+  });
+  it("a failed save is shown at the top of every screen", async () => {
+    store = ctx(emptyState(), { saveError: "Your latest changes could not be saved on this phone." });
+    const h = await html("../../app/grow");
+    expect(h).toContain("could not be saved on this phone");
+  });
+});

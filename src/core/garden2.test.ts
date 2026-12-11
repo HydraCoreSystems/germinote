@@ -54,3 +54,13 @@ describe("mix calculator", () => {
     expect(mix(DEFAULT_LINES[1], 5, 0.5)[0].ml).toBe(25);
   });
 });
+
+describe("heat holds hardening", () => {
+  it("a 110 degree day holds the plants in and a 70 degree day does not", () => {
+    const hot = hardeningSchedule(cropById("tomato"), "2027-06-01", [{ day: "2027-06-01", low: 80, high: 110, windMph: 5, rain: 0 }]);
+    expect(hot[0].held).toBe(true);
+    expect(hot[0].note).toMatch(/too hot/);
+    const mild = hardeningSchedule(cropById("tomato"), "2027-06-01", [{ day: "2027-06-01", low: 55, high: 70, windMph: 5, rain: 0 }]);
+    expect(mild[0].held).toBe(false);
+  });
+});

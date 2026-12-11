@@ -102,3 +102,35 @@ describe("start up", () => {
     expect(b.weather?.zip).toBe("46802");
   });
 });
+
+describe("start up repairs", () => {
+  it("never claims a copy when the copy could not be written, and blocks saving over the original", async () => {
+    const bad = '{"batches":[{"id":"b1"';
+    const m = memory({ [KEYS.state]: bad });
+    m.io.set = async () => { throw new Error("disk full"); };
+    const b = await bootstrap(m.io, KEYS, 7);
+    expect(b.copyKept).toBe(false);
+    expect(b.readable).toBe(false);
+    expect(m.data[KEYS.state]).toBe(bad);
+  });
+  it("claims a copy only after reading it back", async () => {
+    const m = memory({ [KEYS.state]: '{"batches":[{"id":"b1"' });
+    const b = await bootstrap(m.io, KEYS, 8);
+    expect(b.copyKept).toBe(true);
+  });
+  const saved = (zip: string) => { const s = good(); s.site = { zip, place: "x", lat: 41.08, lon: -85.14, zone: "6a", station: "Wrong", stationMiles: 5, spring32: [100, 110, 120], fall32: [280, 290, 300], spring36: [100, 110, 120], fall36: [280, 290, 300], spring28: [100, 110, 120], fall28: [280, 290, 300] }; return s; };
+  it("a saved San Juan, Hilo or military place stops plainly and the rest of the garden stays", async () => {
+    for (const zip of ["00901", "96720", "09001"]) {
+      const b = await bootstrap(memory({ [KEYS.state]: JSON.stringify(saved(zip)) }).io, KEYS, 1);
+      expect(b.state.site, zip).toBeNull();
+      expect(b.siteStop, zip).toMatch(/^[A-Z].*[.]$/);
+      expect(b.state.batches).toHaveLength(1);
+    }
+  });
+  it("a saved good place is rebuilt from the table with a real station", async () => {
+    const b = await bootstrap(memory({ [KEYS.state]: JSON.stringify(saved("46802")) }).io, KEYS, 1);
+    expect(b.siteStop).toBeNull();
+    expect(b.state.site?.station).not.toBe("Wrong");
+    expect(b.state.site?.stationMiles).toBeLessThan(60);
+  });
+});

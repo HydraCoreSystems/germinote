@@ -39,8 +39,9 @@ export function MixCalc({ system, target }: { system?: HydroSystem; target?: [nu
           <Card><Field label="Line name" value={custom.name} onChange={(name) => setCustom({ ...custom, name })} /><Field label="Parts with ml per gallon" value={custom.parts} onChange={(parts) => setCustom({ ...custom, parts })} placeholder="Micro 5, Grow 5, Bloom 2.5" /><Button label="Save line" onPress={saveLine} /></Card>
         ) : <Button ghost label="Save my own nutrient line" onPress={() => setCustom({ name: "", parts: "" })} />}
         {system && goodSize(gallons) && <Button label="Log this mix" onPress={() => update((s) => ({ ...s, systems: s.systems.map((y) => (y.id === system.id ? { ...y, lineId: line.id, mixes: [...y.mixes, { id: uid(), day: today, gallons: Math.round(gallons * 10) / 10, text: doses.map((d) => `${d.name} ${d.ml}`).join(", ") }] } : y)) }))} />}
-        {system?.mixes.slice(-4).reverse().map((m) => <T key={m.id} k="small">{short(m.day)}, {m.gallons} gal: {m.text}</T>)}
       </Pro>
+      {/* saved records stay readable on every plan; only new Pro work is gated */}
+      {system && system.mixes.length > 0 && <Card><T k="label">Saved mixes</T>{system.mixes.slice(-4).reverse().map((m) => <T key={m.id} k="small">{short(m.day)}, {m.gallons} gal: {m.text}</T>)}</Card>}
     </>
   );
 }

@@ -20,14 +20,26 @@ echo "package:     $PKG"; echo "versionCode: $CODE"; echo "versionName: $NAME"
 DEBUGGABLE="$(bt dump manifest --bundle "$AAB" --xpath /manifest/application/@android:debuggable 2>/dev/null || true)"
 if [ "$DEBUGGABLE" = "true" ]; then echo "FAIL: bundle is debuggable"; FAIL=1; else echo "debuggable:  no"; fi
 
-echo "== permissions"
+echo "== permissions (every uses-permission in the finished bundle)"
 MANIFEST="$(bt dump manifest --bundle "$AAB")"
-printf '%s\n' "$MANIFEST" | grep -o 'android\.permission\.[A-Za-z_.]*' | sort -u
-ALLOWED="ACCESS_NETWORK_STATE BIND_JOB_SERVICE CAMERA DUMP FOREGROUND_SERVICE INTERNET POST_NOTIFICATIONS READ_APP_BADGE RECEIVE_BOOT_COMPLETED VIBRATE WAKE_LOCK"
-PERMS="$(printf '%s\n' "$MANIFEST" | grep -o 'android\.permission\.[A-Za-z_]*' | sed 's/android\.permission\.//' | sort -u)"
-for P in $PERMS; do
-  case " $ALLOWED " in *" $P "*) ;; *) echo "FAIL: permission $P is not on the allowed list"; FAIL=1 ;; esac
+printf '%s\n' "$MANIFEST" > "${REPORT:-/tmp}/manifest.xml" 2>/dev/null || true
+USES="$(printf '%s' "$MANIFEST" | python3 -c '
+import sys, xml.etree.ElementTree as ET
+A = "{http://schemas.android.com/apk/res/android}name"
+root = ET.fromstring(sys.stdin.read())
+names = sorted({e.get(A) for e in root.iter() if e.tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m")} - {None})
+print("\n".join(names))
+')"
+printf '%s\n' "$USES"
+echo "-- component guards (android:permission attributes, not requests): $(printf '%s' "$MANIFEST" | grep -o 'android:permission="[^"]*"' | sed 's/.*="//;s/"//' | sort -u | tr '\n' ' ')"
+ALLOWED="android.permission.ACCESS_NETWORK_STATE android.permission.CAMERA android.permission.FOREGROUND_SERVICE android.permission.INTERNET android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.VIBRATE android.permission.WAKE_LOCK com.android.vending.BILLING"
+COUNT=0
+for P in $USES; do
+  COUNT=$((COUNT+1))
+  case " $ALLOWED " in *" $P "*) ;; *) echo "FAIL: uses-permission $P is not on the allowed list"; FAIL=1 ;; esac
 done
+echo "uses-permission count: $COUNT"
+[ "$COUNT" -gt 0 ] || { echo "FAIL: no uses-permission read from the bundle"; FAIL=1; }
 
 echo "== production JS"
 JS="$(unzip -Z1 "$AAB" | grep -E '^base/assets/(index\.android\.bundle|.*\.hbc)$' | head -n 1 || true)"
