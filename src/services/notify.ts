@@ -35,7 +35,9 @@ export async function allowNotifications(): Promise<Permission> {
 }
 
 export async function reschedule(state: State, weather: Weather | null, pro: boolean): Promise<number> {
-  if (Platform.OS === "web" || !state.settings.notify || (await permission()) !== "granted") return 0;
+  if (Platform.OS === "web") return 0;
+  /* turning notices off, or losing permission, must cancel what was already scheduled before anything else */
+  if (!state.settings.notify || (await permission()) !== "granted") { await Notifications.cancelAllScheduledNotificationsAsync(); return 0; }
   await channel();
   const today = toDay(new Date()), now = Date.now();
   const year = +today.slice(0, 4);
@@ -43,10 +45,12 @@ export async function reschedule(state: State, weather: Weather | null, pro: boo
   if (state.site) {
     const off = state.offsets;
     let y = year;
-    if (today > frostRange(state.site, y, "fall", "freeze", off)!.late) y += 1;
+    const thisFall = frostRange(state.site, y, "fall", "freeze", off);
+    if (thisFall && today > thisFall.late) y += 1;
     spring = frostRange(state.site, y, "spring", "freeze", off); fall = frostRange(state.site, y, "fall", "freeze", off);
   }
-  const sent: string[] = JSON.parse((await AsyncStorage.getItem(SENT)) ?? "[]");
+  let sent: string[] = [];
+  try { const v = JSON.parse((await AsyncStorage.getItem(SENT)) ?? "[]"); if (Array.isArray(v)) sent = v.filter((k) => typeof k === "string"); } catch { /* a damaged list only means a reminder may repeat once */ }
   const list = plan({ state, weather, pro, today, now, sent, spring, fall });
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const n of list) {

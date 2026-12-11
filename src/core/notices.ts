@@ -50,5 +50,6 @@ export function plan(o: { state: State; weather: Weather | null; pro: boolean; t
 
   // Frost first, then soonest. Never more than the cap.
   const rank = { frost: 0, alert: 1, sow: 2, batch: 2, return: 2 } as const;
-  return out.sort((a, b) => rank[a.kind] - rank[b.kind] || a.at - b.at).slice(0, MAX_NOTICES);
+  const seenKey = new Set<string>();
+  return out.filter((n) => !seenKey.has(n.key) && !!seenKey.add(n.key)).sort((a, b) => rank[a.kind] - rank[b.kind] || a.at - b.at).slice(0, MAX_NOTICES);
 }

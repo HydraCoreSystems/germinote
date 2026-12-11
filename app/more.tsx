@@ -39,7 +39,7 @@ export default function More() {
         <T k="big" color={c.moss}>{math.seeds} seed</T>{math.why.map((w) => <T key={w} k="small">{w}</T>)}
         <T k="small">{percent ? "Using the percentage you typed." : tested ? "Using your latest germination test." : "Using a typical 80 percent. Test a packet for a better number."}</T>
         <Row><Field label="Bed width ft" value={wide} onChange={setWide} numeric /><Field label="Bed length ft" value={long_} onChange={setLong} numeric /></Row>
-        <T>That bed holds about {squareFootCount(crop, +wide || 0, +long_ || 0)} {crop.name.toLowerCase()} plants at {crop.spacing} inch spacing.</T>
+        <T>That bed holds about {squareFootCount(crop, +wide || 0, +long_ || 0)} {crop.name.toLowerCase()} plants. Estimate: whole plants on a square grid at {crop.spacing} inch spacing, with no room taken for paths or edges.</T>
         <Pills>{[32, 50, 72].map((n) => <Pill key={n} label={`${n} cell trays`} on={cells === n} onPress={() => setCells(n)} />)}</Pills>
         <Field label="Pot up size, inches" value={pot} onChange={setPot} numeric />
         <Row><Stat value={String(kit.trays)} label="trays" /><Stat value={String(kit.pots)} label="pots" /><Stat value={`${kit.soilQuarts} qt`} label="soil mix" /><Stat value={String(kit.shelves)} label="2 by 4 ft shelves" /></Row>

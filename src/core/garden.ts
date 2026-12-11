@@ -21,7 +21,16 @@ export function seedsToStart(plants: number, percent: number) {
   return { seeds: base + spare, why: [`${plants} plants wanted divided by ${Math.round(rate * 100)} percent germination is ${base} seed.`, `Add ${spare} spare (15 percent) for weak seedlings and losses.`, `Start ${base + spare} seed.`] };
 }
 
-export const squareFootCount = (c: Crop, widthFt: number, lengthFt: number) => Math.floor(widthFt * lengthFt * c.perSqFt);
+/**
+ * Plants that fit a bed, one method everywhere: a square grid at the crop's spacing, whole plants only.
+ * It is an estimate. Edges, paths and trellises change the real number.
+ */
+export const squareFootCount = (c: Crop, widthFt: number, lengthFt: number) => {
+  if (!(widthFt > 0) || !(lengthFt > 0) || !(c.spacing > 0)) return 0;
+  return Math.floor((widthFt * 12) / c.spacing + 1e-9) * Math.floor((lengthFt * 12) / c.spacing + 1e-9);
+};
+/** Square feet each plant takes at its spacing, for showing the crop. */
+export const sqFtPerPlant = (c: Crop) => Math.round(((c.spacing * c.spacing) / 144) * 10) / 10;
 
 export function supplies(plants: number, cellsPerTray: number, seeds: number, potInches: number) {
   const trays = Math.ceil(seeds / cellsPerTray);
@@ -94,7 +103,7 @@ export function reminders(batches: Batch[], today: Day, rain: { inches48: number
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 
-export type HardenDay = { day: Day; n: number; hours: number; where: string; held: boolean; note: string };
+export type HardenDay = { day: Day; n: number; hours: number; where: string; held: boolean; note: string; unchecked?: boolean };
 /** windMph is the sustained wind; gustMph is the strongest gust. hoursKnown is how many hours of the local day the forecast covers. */
 export type DayForecast = { day: Day; low: number; high: number; windMph: number; gustMph?: number; hoursKnown?: number; rain: number };
 
@@ -107,7 +116,7 @@ export function hardeningSchedule(c: Crop, start: Day, forecast: DayForecast[]):
     : [[3, "Morning sun"], [5, "Half day sun"], [8, "Full sun"], [11, "Full sun"], [24, "Stays out overnight"]];
   const floor = c.tender === "tender" ? 50 : c.tender === "half" ? 40 : 32;
   const out: HardenDay[] = [];
-  let i = 0, day = start, holds = 0;
+  let i = 0, day = start;
   while (i < steps.length) {
     const f = forecast.find((x) => x.day === day);
     const [hours, where] = steps[i];
@@ -116,12 +125,15 @@ export function hardeningSchedule(c: Crop, start: Day, forecast: DayForecast[]):
     if (f) {
       const overnight = hours === 24 && f.low < floor;
       const harsh = f.windMph >= 25 || f.high < floor || overnight || f.rain >= 1;
-      if (harsh && holds < 7) {
-        held = true; holds++;
+      /* a harsh day always holds the plants in; there is no cap that could push them out into it */
+      if (harsh) {
+        held = true;
         note = f.windMph >= 25 ? `Wind near ${Math.round(f.windMph)} mph. Keep them sheltered today.` : overnight ? `Low of ${Math.round(f.low)} is too cold to leave them out. Bring them in tonight.` : f.rain >= 1 ? `Heavy rain forecast. Keep them under cover.` : `High of only ${Math.round(f.high)}. Hold today.`;
       }
     }
-    out.push({ day, n: out.length + 1, hours: held ? 0 : hours, where: held ? "Hold indoors" : where, held, note });
+    const unchecked = !f && !held;
+    if (unchecked) note = `The forecast does not reach this day. Check the weather first. ${note}`;
+    out.push({ day, n: out.length + 1, hours: held ? 0 : hours, where: held ? "Hold indoors" : where, held, note, unchecked });
     if (!held) i++;
     day = addDays(day, 1);
   }

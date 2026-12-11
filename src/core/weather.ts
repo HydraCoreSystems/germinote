@@ -1,5 +1,5 @@
 /** The one weather engine. Sowing, hardening off, reminders, alerts and the journal all read from here. */
-import { Crop, cropById } from "./crops";
+import { Crop, coldLimit, cropById } from "./crops";
 import { Day, addDays, long, short } from "./date";
 import { DayForecast } from "./garden";
 import { Batch, JournalDay, RainGauge } from "./types";
@@ -152,7 +152,7 @@ export function alerts(batches: Batch[], w: Weather | null, today: Day): Alert[]
   for (const b of out) {
     const c = cropById(b.cropId), name = `${c.name} ${b.variety}`.trim();
     const place = b.stage === "hardening" ? "hardening off" : b.where === "container" ? "in containers" : "in the bed";
-    const limit = (c.tender === "tender" ? 38 : c.tender === "half" ? 31 : 26) + b.sensitivity * 3;
+    const limit = coldLimit(c, b.sensitivity);
     const cold = next.find((d) => d.low <= limit);
     if (cold) {
       const kind = coldKind(cold.low);
