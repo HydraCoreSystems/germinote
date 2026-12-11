@@ -32,7 +32,7 @@ print("\n".join(names))
 ')"
 printf '%s\n' "$USES"
 echo "-- component guards (android:permission attributes, not requests): $(printf '%s' "$MANIFEST" | grep -o 'android:permission="[^"]*"' | sed 's/.*="//;s/"//' | sort -u | tr '\n' ' ')"
-ALLOWED="android.permission.ACCESS_NETWORK_STATE android.permission.CAMERA android.permission.FOREGROUND_SERVICE android.permission.INTERNET android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.VIBRATE android.permission.WAKE_LOCK com.android.vending.BILLING"
+ALLOWED="android.permission.ACCESS_NETWORK_STATE android.permission.CAMERA android.permission.FOREGROUND_SERVICE android.permission.INTERNET android.permission.POST_NOTIFICATIONS android.permission.RECEIVE_BOOT_COMPLETED android.permission.VIBRATE android.permission.WAKE_LOCK com.android.vending.BILLING com.gatheringmoss.germinote.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 COUNT=0
 for P in $USES; do
   COUNT=$((COUNT+1))
