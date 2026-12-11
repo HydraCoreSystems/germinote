@@ -1,0 +1,54 @@
+build	Show the check output on the run page	﻿2026-12-11T15:14:36.0489306Z ##[group]Run set -uo pipefail
+build	Show the check output on the run page	2026-12-11T15:14:36.0489595Z [36;1mset -uo pipefail[0m
+build	Show the check output on the run page	2026-12-11T15:14:36.0489841Z [36;1mREPORT="$RUNNER_TEMP/android-verify.txt"[0m
+build	Show the check output on the run page	2026-12-11T15:14:36.0490108Z [36;1mif [ -f "$REPORT" ]; then[0m
+build	Show the check output on the run page	2026-12-11T15:14:36.0490442Z [36;1m  { echo '### AAB check'; echo '```'; cat "$REPORT"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"[0m
+build	Show the check output on the run page	2026-12-11T15:14:36.0490865Z [36;1m  ONE_LINE="$(sed -e 's/%/%25/g' "$REPORT" | awk '{printf "%s%%0A", $0}')"[0m
+build	Show the check output on the run page	2026-12-11T15:14:36.0491199Z [36;1m  echo "::notice title=AAB check::$ONE_LINE"[0m
+build	Show the check output on the run page	2026-12-11T15:14:36.0491449Z [36;1mfi[0m
+build	Show the check output on the run page	2026-12-11T15:14:36.0520790Z shell: /usr/bin/bash -e {0}
+build	Show the check output on the run page	2026-12-11T15:14:36.0521020Z env:
+build	Show the check output on the run page	2026-12-11T15:14:36.0521210Z   PACKAGE: com.gatheringmoss.germinote
+build	Show the check output on the run page	2026-12-11T15:14:36.0521459Z   BUNDLETOOL_VERSION: 1.18.1
+build	Show the check output on the run page	2026-12-11T15:14:36.0521667Z   VERSION_CODE: 5
+build	Show the check output on the run page	2026-12-11T15:14:36.0521930Z   JAVA_HOME: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Show the check output on the run page	2026-12-11T15:14:36.0522328Z   JAVA_HOME_17_X64: /opt/hostedtoolcache/Java_Temurin-Hotspot_jdk/17.0.21-2/x64
+build	Show the check output on the run page	2026-12-11T15:14:36.0522744Z   KEYSTORE_PATH: /home/runner/work/_temp/upload.keystore
+build	Show the check output on the run page	2026-12-11T15:14:36.0523055Z   AAB_PATH: /home/runner/work/_temp/germinote-1.0.0-5.aab
+build	Show the check output on the run page	2026-12-11T15:14:36.0523313Z ##[endgroup]
+build	Show the check output on the run page	2026-12-11T15:14:36.0701159Z ##[notice]AAB: germinote-1.0.0-5.aab  size: 77556918 bytes  sha256: a1d33fcf110b2c6db5bee97c02e09b3eb1020eecf13c1dde9d618d59d6478cfa
+build	Show the check output on the run page	package:     com.gatheringmoss.germinote
+build	Show the check output on the run page	versionCode: 5
+build	Show the check output on the run page	versionName: 1.0.0
+build	Show the check output on the run page	debuggable:  no
+build	Show the check output on the run page	== permissions
+build	Show the check output on the run page	android.permission.ACCESS_NETWORK_STATE
+build	Show the check output on the run page	android.permission.BIND_JOB_SERVICE
+build	Show the check output on the run page	android.permission.CAMERA
+build	Show the check output on the run page	android.permission.DUMP
+build	Show the check output on the run page	android.permission.FOREGROUND_SERVICE
+build	Show the check output on the run page	android.permission.INTERNET
+build	Show the check output on the run page	android.permission.POST_NOTIFICATIONS
+build	Show the check output on the run page	android.permission.READ_APP_BADGE
+build	Show the check output on the run page	android.permission.RECEIVE_BOOT_COMPLETED
+build	Show the check output on the run page	android.permission.VIBRATE
+build	Show the check output on the run page	android.permission.WAKE_LOCK
+build	Show the check output on the run page	== production JS
+build	Show the check output on the run page	bundle:      base/assets/index.android.bundle (6349340 bytes), first bytes c61fbc03
+build	Show the check output on the run page	dev mock:    absent
+build	Show the check output on the run page	product:     com.gatheringmoss.germinote.monthly
+build	Show the check output on the run page	product:     com.gatheringmoss.germinote.annual
+build	Show the check output on the run page	weather:     api.weather.gov
+build	Show the check output on the run page	privacy:     https://gatheringmoss.shop/pages/germinote-privacy-policy
+build	Show the check output on the run page	== signing
+build	Show the check output on the run page	
+build	Show the check output on the run page	jar verified.
+build	Show the check output on the run page	
+build	Show the check output on the run page	signature:   verified
+build	Show the check output on the run page	Owner: CN=Germinote Upload, O=HydraCoreSystems, C=US
+build	Show the check output on the run page	Valid from: Tue Dec 08 17:57:31 UTC 2026 until: Sat Apr 25 17:57:31 UTC 2054
+build	Show the check output on the run page		 SHA1: EC:53:B8:CC:62:29:4A:3F:05:51:A4:85:27:10:E1:95:DF:C1:FD:A5
+build	Show the check output on the run page		 SHA256: 19:C6:6F:A8:3E:4D:35:54:CD:0A:98:BB:4B:9F:EF:37:2B:02:68:F5:81:A6:FD:6B:5C:B5:B0:90:25:7E:AC:34
+build	Show the check output on the run page	upload key:  matches *** fingerprint
+build	Show the check output on the run page	AAB CHECK: PASS
+build	Show the check output on the run page	
